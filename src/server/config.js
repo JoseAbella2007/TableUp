@@ -15,7 +15,7 @@ class Server {
     middlewares() {
         this.app.use(cors({
     origin: process.env.CORS_ORIGINS
-        ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim())s
+        ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim())
         : ["http://localhost:5173"],
     credentials: true,
     }))
