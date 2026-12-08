@@ -1,5 +1,4 @@
 import Usuario from "../model/usuarios.js";
-import bcrypt from "bcrypt";
 
 export const registrarUsuario = async (req, res) => {
 try {
@@ -10,13 +9,10 @@ try {
     mensaje: "El correo ya está registrado",
     });
     }
-
-    const passwordHash = await bcrypt.hash(contraseña, 10);
-
     const nuevoUsuario = await Usuario.create({
     nombre,
     correo,
-    contraseña: passwordHash,
+    contraseña,
     });
 
     return res.status(201).json({
