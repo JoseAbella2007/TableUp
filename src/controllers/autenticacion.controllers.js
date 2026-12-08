@@ -1,4 +1,4 @@
-import Usuario from "../models/usuario.js";
+import Usuario from "../model/usuarios.js";
 import bcrypt from "bcrypt";
 
 export const registrarUsuario = async (req, res) => {
