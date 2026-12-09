@@ -2,16 +2,11 @@
 import { Router } from "express";
 import { crearReserva } from "../controllers/reservas.controller.js";
 import { validarCrearReserva } from "../validators/reservas.validator.js";
+import { verificarToken } from "../middleware/validarToken.js";
 
 const router = Router();
 
-// Crear una nueva reserva.
-// Pendiente: incorporar el middleware JWT del equipo.
-router.post("/", (req, res, next) => {
-  return res.status(401).json({
-    ok: false,
-    mensaje: "La creación de reservas requiere autenticación.",
-  });
-});
+// Crear una reserva: requiere autenticación y datos válidos.
+router.post("/", verificarToken, validarCrearReserva, crearReserva);
 
 export default router;
