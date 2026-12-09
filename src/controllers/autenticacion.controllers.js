@@ -44,32 +44,37 @@ try {
 };
 export const iniciarSesion = async (req, res) => {
 try {
-    const { email, password } = req.body;
+    const { correo, contraseña } = req.body;
 
-    const usuario = await Usuario.findOne({ email });
+    const usuario = await Usuario.findOne({ correo });
 
     if (!usuario) {
     return res.status(401).json({
-        mensaje: "Correo o contraseña incorrectos",
+        mensaje: "Credenciales invalidas",
     });
     }
     const contraseñaValida = await bcrypt.compare(
-    password,
-    usuario.password
+    contraseña,
+    usuario.contraseña
     );
 
     if (!contraseñaValida) {
     return res.status(401).json({
-        mensaje: "Correo o contraseña incorrectos",
+        mensaje: "Credenciales invalidas",
     });
     }
+    if (usuario.estado === "suspendido") {
+    return res.status(403).json({
+        mensaje: "Tu cuenta se encuentra suspendida. No podés iniciar sesión."
+});
+}
     const token = jwt.sign(
     {
         id: usuario._id,
         rol: usuario.rol,
     },
 process.env.JWT_SECRET,
-    { expiresIn: "1d" }
+    { expiresIn: "2h" }
     );
 
     return res.status(200).json({
