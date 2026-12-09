@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { registrarUsuario } from "../controllers/autenticacion.controllers.js";
 import { validarRegistro } from "../middleware/validarUsuarios.js";
+import { iniciarSesion } from "../controllers/autenticacion.controllers.js";
 
 const router = Router();
 
-router.post("/registro",validarRegistro, registrarUsuario);
+router.post("/login", iniciarSesion);
+router.post("/registro", validarRegistro, registrarUsuario);
 
 export default router;

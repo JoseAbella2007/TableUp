@@ -1,4 +1,6 @@
 import Usuario from "../model/usuarios.js";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 
 export const registrarUsuario = async (req, res) => {
 try {
@@ -37,6 +39,52 @@ try {
 
     return res.status(500).json({
     mensaje: "Error al registrar el usuario",
+    });
+}
+};
+export const iniciarSesion = async (req, res) => {
+try {
+    const { email, password } = req.body;
+
+    const usuario = await Usuario.findOne({ email });
+
+    if (!usuario) {
+    return res.status(401).json({
+        mensaje: "Correo o contraseña incorrectos",
+    });
+    }
+    const contraseñaValida = await bcrypt.compare(
+    password,
+    usuario.password
+    );
+
+    if (!contraseñaValida) {
+    return res.status(401).json({
+        mensaje: "Correo o contraseña incorrectos",
+    });
+    }
+    const token = jwt.sign(
+    {
+        id: usuario._id,
+        rol: usuario.rol,
+    },
+process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+    );
+
+    return res.status(200).json({
+    mensaje: "Inicio de sesión exitoso",
+    token,
+    usuario: {
+        id: usuario._id,
+        nombre: usuario.nombre,
+        rol: usuario.rol,
+    },
+    });
+} catch (error) {
+    return res.status(500).json({
+    mensaje: "Error al iniciar sesión",
+    error: error.message,
     });
 }
 };
