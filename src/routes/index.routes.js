@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import reservasRouter from "./reservas.routes.js";
 import autenticacionRoutes from "./autenticacion.routes.js";
@@ -18,6 +17,8 @@ router.use("/reservas", reservasRouter);
 
 // Rutas de autenticación del equipo.
 router.use("/autenticacion", autenticacionRoutes);
+
+// Rutas de mesas (CRUD, solo administrador).
 router.use("/mesas", mesasRoutes);
 
 export default router;
