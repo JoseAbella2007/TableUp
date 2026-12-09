@@ -1,6 +1,7 @@
 
 import { Router } from "express";
 import reservasRouter from "./reservas.routes.js";
+import autenticacionRoutes from "./autenticacion.routes.js";
 
 const router = Router();
 
@@ -13,5 +14,8 @@ router.get("/health", (req, res) => {
 
 // Rutas del sistema de reservas.
 router.use("/reservas", reservasRouter);
+
+// Rutas de autenticación del equipo.
+router.use("/autenticacion", autenticacionRoutes);
 
 export default router;
