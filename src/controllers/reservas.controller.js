@@ -50,3 +50,32 @@ export const crearReserva = async (req, res, next) => {
     next(error);
   }
 };
+
+
+/**
+ * Obtener las reservas del usuario autenticado.
+ */
+export const obtenerMisReservas = async (req, res, next) => {
+  try {
+    const usuarioId = req.usuario?.id;
+
+    if (!usuarioId) {
+      return res.status(401).json({
+        ok: false,
+        mensaje: "Debés iniciar sesión para ver tus reservas.",
+      });
+    }
+
+    const reservas = await Reserva.find({
+      usuario: usuarioId,
+    }).sort({ fecha: 1, horario: 1 });
+
+    return res.status(200).json({
+      ok: true,
+      mensaje: "Reservas obtenidas correctamente.",
+      reservas,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
