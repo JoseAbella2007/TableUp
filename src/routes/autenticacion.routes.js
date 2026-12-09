@@ -2,7 +2,7 @@ import { Router } from "express";
 import { registrarUsuario, iniciarSesion } from "../controllers/autenticacion.controllers.js";
 import { validarRegistro } from "../middleware/validarUsuarios.js";
 import { verificarToken } from "../middleware/validarToken.js";
-import { verificarRol } from "../middlewares/verificarRol.js";
+import { verificarRol } from "../middleware/validarRol.js";
 
 const router = Router();
 
