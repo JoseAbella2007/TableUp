@@ -14,8 +14,8 @@ const mesaSchema = new Schema(
       type: String,
       required: [true, "La zona es obligatoria"],
       enum: {
-        values: ["salon", "terraza"],
-        message: "La zona debe ser salon o terraza",
+        values: ["salon", "ventanal", "terraza"],
+        message: "La zona debe ser salon, ventanal o terraza",
       },
     },
     capacidad: {
