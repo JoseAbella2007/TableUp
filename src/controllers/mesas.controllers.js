@@ -1,3 +1,4 @@
+import Reserva from "../models/Reserva.js";
 import { isValidObjectId } from "mongoose";
 import Mesa from "../model/mesas.js";
 
@@ -26,7 +27,15 @@ const manejarError = (res, error) => {
 
 // Pendiente: cuando exista el modelo de Reserva (Integrante 2), consultar acá
 // si la mesa tiene reservas con fecha futura y devolver true.
-const tieneReservasFuturas = async (_mesaId) => false;
+const tieneReservasFuturas = async (mesaId) => {
+  const hoy = new Date().toLocaleDateString("en-CA");
+  const reserva = await Reserva.exists({
+    mesa: mesaId,
+    estado: "confirmada",
+    fecha: { $gte: hoy },
+  });
+  return Boolean(reserva);
+}
 
 export const crearMesa = async (req, res) => {
   try {
