@@ -12,8 +12,17 @@ const filtrarCampos = (body = {}) =>
 const manejarError = (res, error) => {
   if (error.name === "ValidationError") {
     return res.status(400).json({
-      mensaje: "Datos inválidos",
-      errores: Object.values(error.errors).map((e) => e.message),
+      mensaje: "Faltan campos o existen datos inválidos",
+      errores: Object.values(error.errors).map((e) => ({
+        campo: e.path,
+        mensaje: e.message,
+      })),
+    });
+  }
+  if (error.name === "CastError") {
+    return res.status(400).json({
+      mensaje: "Faltan campos o existen datos inválidos",
+      errores: [{ campo: error.path, mensaje: "El valor enviado no es válido" }],
     });
   }
   if (error.code === 11000) {
@@ -25,10 +34,11 @@ const manejarError = (res, error) => {
   return res.status(500).json({ mensaje: "Error interno del servidor" });
 };
 
-// Pendiente: cuando exista el modelo de Reserva (Integrante 2), consultar acá
-// si la mesa tiene reservas con fecha futura y devolver true.
+// Indica si la mesa tiene reservas confirmadas de hoy en adelante (hora de Argentina).
 const tieneReservasFuturas = async (mesaId) => {
-  const hoy = new Date().toLocaleDateString("en-CA");
+  const hoy = new Date().toLocaleDateString("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  });
   const reserva = await Reserva.exists({
     mesa: mesaId,
     estado: "confirmada",
