@@ -63,3 +63,17 @@ test("no cuenta los espacios de los bordes", async () => {
   const { codigo } = await enviar({ ...valido, nombre: "   A   " });
   assert.equal(codigo, 400);
 });
+
+test("acepta nombres con tildes, ñ, apóstrofo y guion", async () => {
+  for (const nombre of ["María José", "Ñandú Peña", "O'Connor", "Ana-Laura"]) {
+    assert.equal((await enviar({ ...valido, nombre })).codigo, 200, nombre);
+  }
+});
+
+test("rechaza nombres con números o símbolos", async () => {
+  for (const nombre of ["Ana3", "<script>", "Ana@"]) {
+    const { codigo, datos } = await enviar({ ...valido, nombre });
+    assert.equal(codigo, 400, nombre);
+    assert.equal(datos.errores[0].campo, "nombre");
+  }
+});

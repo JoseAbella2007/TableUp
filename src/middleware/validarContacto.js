@@ -24,7 +24,10 @@ export const validarMensajeContacto = [
     .bail()
     .trim()
     .isLength({ min: 2, max: 50 })
-    .withMessage("El nombre debe tener entre 2 y 50 caracteres"),
+    .withMessage("El nombre debe tener entre 2 y 50 caracteres")
+    .bail()
+    .matches(/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/)
+    .withMessage("El nombre solo puede tener letras y espacios"),
 
   body("correo")
     .isString()
