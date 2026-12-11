@@ -1,7 +1,9 @@
 import { Router } from "express";
+
 import reservasRouter from "./reservas.routes.js";
 import autenticacionRoutes from "./autenticacion.routes.js";
 import mesasRoutes from "./mesas.routes.js";
+import adminReservasRoutes from "./adminReservas.routes.js";
 
 const router = Router();
 
@@ -20,5 +22,10 @@ router.use("/autenticacion", autenticacionRoutes);
 
 // Rutas de mesas (CRUD, solo administrador).
 router.use("/mesas", mesasRoutes);
+
+// Rutas de administración de reservas.
+// La autenticación y el rol administrador se validan
+// dentro de adminReservas.routes.js.
+router.use("/admin/reservas", adminReservasRoutes);
 
 export default router;
