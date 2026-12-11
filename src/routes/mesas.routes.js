@@ -8,6 +8,11 @@ import {
 } from "../controllers/mesas.controllers.js";
 import { verificarToken } from "../middleware/validarToken.js";
 import { verificarRol } from "../middleware/validarRol.js";
+import {
+  validarCrearMesa,
+  validarEditarMesa,
+  validarIdMesa,
+} from "../middleware/validarMesas.js";
 
 const router = Router();
 
@@ -18,8 +23,8 @@ router.get("/activas", listarMesasActivas);
 router.use(verificarToken, verificarRol("administrador"));
 
 router.get("/", listarMesas);
-router.post("/", crearMesa);
-router.put("/:id", editarMesa);
-router.delete("/:id", eliminarMesa);
+router.post("/", validarCrearMesa, crearMesa);
+router.put("/:id", validarEditarMesa, editarMesa);
+router.delete("/:id", validarIdMesa, eliminarMesa);
 
 export default router;
