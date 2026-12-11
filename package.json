@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node index",
     "dev": "node --env-file .env --watch index",
-    "seed:admin": "node --env-file .env src/seeds/admin.seed.js"
+    "seed:admin": "node --env-file .env src/seeds/admin.seed.js",
+    "migrar:zona-patio": "node --env-file .env src/seeds/zona-patio.migracion.js"
   },
   "keywords": [],
   "author": "",

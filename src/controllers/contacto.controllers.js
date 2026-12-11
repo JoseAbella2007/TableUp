@@ -1,4 +1,4 @@
-import Mensaje from "../model/mensajes.js";
+import Mensaje from "../models/mensajes.js";
 
 // Guarda un mensaje del formulario de contacto (público).
 export const crearMensaje = async (req, res) => {

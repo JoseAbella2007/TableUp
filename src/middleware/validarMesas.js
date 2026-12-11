@@ -1,6 +1,6 @@
 import { body, param, validationResult } from "express-validator";
 
-const ZONAS = ["salon", "ventanal", "terraza"];
+const ZONAS = ["salon", "ventanal", "patio"];
 
 const responderErrores = (req, res, next) => {
   const errores = validationResult(req);
@@ -36,7 +36,7 @@ const reglasMesa = (opcional) => {
 
     campo(body("zona"))
       .isIn(ZONAS)
-      .withMessage("La zona debe ser salon, ventanal o terraza"),
+      .withMessage("La zona debe ser salon, ventanal o patio"),
 
     campo(body("capacidad"))
       .isInt({ min: 1, max: 12 })
