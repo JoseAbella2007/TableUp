@@ -27,7 +27,6 @@ router.use("/mesas", mesasRoutes);
 // Mensajes del formulario de contacto.
 router.use("/contacto", contactoRoutes);
 
-export default router;
 // Rutas de administración de reservas.
 // La autenticación y el rol administrador se validan
 // dentro de adminReservas.routes.js.
