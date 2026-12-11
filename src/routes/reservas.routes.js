@@ -7,7 +7,7 @@ import {
   cancelarMiReserva,
 } from "../controllers/reservas.controller.js";
 
-import { validarCrearReserva } from "../validators/reservas.validator.js";
+import { validarCrearReserva } from "../middleware/validarReservas.js";
 import { verificarToken } from "../middleware/validarToken.js";
 
 const router = Router();
