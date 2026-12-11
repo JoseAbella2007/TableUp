@@ -1,16 +1,20 @@
-
 import { Router } from "express";
 
 import {
   crearReserva,
   obtenerMisReservas,
   cancelarMiReserva,
+  consultarDisponibilidad,
 } from "../controllers/reservas.controller.js";
 
 import { validarCrearReserva } from "../validators/reservas.validator.js";
 import { verificarToken } from "../middleware/validarToken.js";
 
 const router = Router();
+
+// Consultar disponibilidad de mesas por fecha y comensales.
+// Ruta pública: no requiere iniciar sesión.
+router.get("/disponibilidad", consultarDisponibilidad);
 
 // Consultar las reservas del usuario autenticado.
 router.get("/mias", verificarToken, obtenerMisReservas);

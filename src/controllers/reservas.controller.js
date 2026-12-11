@@ -1,25 +1,177 @@
 import mongoose from "mongoose";
 import Reserva from "../models/Reserva.js";
+import Mesa from "../model/mesas.js";
 
-// Verifica que la fecha y el horario todavía no hayan pasado.
-const esFechaFutura = (fecha, horario) => {
-  const fechaReserva = new Date(`${fecha}T${horario}:00-03:00`);
+// ======================================================
+// CONFIGURACIÓN
+// ======================================================
 
-  if (Number.isNaN(fechaReserva.getTime())) {
+const HORARIOS_RESERVA = ["12:00", "13:30", "20:00", "21:30"];
+
+const MAX_COMENSALES = 12;
+
+// ======================================================
+// FUNCIONES AUXILIARES
+// ======================================================
+
+// Comprueba que la fecha exista y tenga formato YYYY-MM-DD.
+const esFechaValida = (fecha) => {
+  if (
+    typeof fecha !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(fecha)
+  ) {
     return false;
   }
 
-  return fechaReserva.getTime() > Date.now();
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+
+  const fechaUTC = new Date(Date.UTC(anio, mes - 1, dia));
+
+  return (
+    fechaUTC.getUTCFullYear() === anio &&
+    fechaUTC.getUTCMonth() === mes - 1 &&
+    fechaUTC.getUTCDate() === dia
+  );
 };
 
-// Crear una nueva reserva.
+// Comprueba que la fecha y el horario sean futuros.
+// Los horarios del restaurante se interpretan en Argentina.
+const esFechaFutura = (fecha, horario) => {
+  if (!esFechaValida(fecha)) return false;
+
+  if (!HORARIOS_RESERVA.includes(horario)) return false;
+
+  const fechaReserva = new Date(
+    `${fecha}T${horario}:00-03:00`
+  );
+
+  return (
+    !Number.isNaN(fechaReserva.getTime()) &&
+    fechaReserva.getTime() > Date.now()
+  );
+};
+
+// Comprueba la cantidad de comensales.
+const esCantidadValida = (comensales) => {
+  return (
+    Number.isInteger(comensales) &&
+    comensales >= 1 &&
+    comensales <= MAX_COMENSALES
+  );
+};
+
+// Comprueba si MongoDB rechazó una reserva por duplicado
+// en el índice único de mesa, fecha y horario.
+const esErrorReservaDuplicada = (error) => {
+  if (error.code !== 11000) return false;
+
+  const campos = error.keyPattern || error.keyValue || {};
+
+  return (
+    "mesa" in campos &&
+    "fecha" in campos &&
+    "horario" in campos
+  );
+};
+
+// ======================================================
+// CONSULTAR DISPONIBILIDAD
+// GET /api/reservas/disponibilidad
+// ======================================================
+
+export const consultarDisponibilidad = async (req, res, next) => {
+  try {
+    const { fecha, comensales } = req.query;
+
+    const cantidad = Number(comensales);
+
+    // Validar fecha.
+    if (!esFechaValida(fecha)) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "La fecha debe ser válida y tener formato YYYY-MM-DD.",
+      });
+    }
+
+    // Validar cantidad de comensales.
+    if (
+      comensales === undefined ||
+      comensales === "" ||
+      !esCantidadValida(cantidad)
+    ) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "La cantidad de comensales debe estar entre 1 y 12.",
+      });
+    }
+
+    // Buscar mesas reales, activas y con capacidad suficiente.
+    const mesas = await Mesa.find({
+      activa: true,
+      capacidad: { $gte: cantidad },
+    }).select("_id capacidad");
+
+    const mesasIds = mesas.map((mesa) => mesa._id);
+
+    // Buscar reservas confirmadas de esas mesas.
+    const reservasOcupadas = await Reserva.find({
+      fecha,
+      estado: "confirmada",
+      mesa: { $in: mesasIds },
+    }).select("mesa horario");
+
+    // Calcular mesas disponibles por horario.
+    const horarios = HORARIOS_RESERVA.map((horario) => {
+      const horarioFuturo = esFechaFutura(fecha, horario);
+
+      if (!horarioFuturo) {
+        return {
+          horario,
+          disponible: false,
+          mesasDisponibles: 0,
+        };
+      }
+
+      const mesasOcupadas = new Set(
+        reservasOcupadas
+          .filter((reserva) => reserva.horario === horario)
+          .map((reserva) => String(reserva.mesa))
+      );
+
+      const mesasDisponibles = mesas.filter(
+        (mesa) => !mesasOcupadas.has(String(mesa._id))
+      ).length;
+
+      return {
+        horario,
+        disponible: mesasDisponibles > 0,
+        mesasDisponibles,
+      };
+    });
+
+    return res.status(200).json({
+      ok: true,
+      fecha,
+      comensales: cantidad,
+      horarios,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ======================================================
+// CREAR RESERVA
+// POST /api/reservas
+// ======================================================
+
 export const crearReserva = async (req, res, next) => {
   try {
-    const { fecha, horario, comensales } = req.body;
+    const { fecha, horario, comensales, mesa: mesaSolicitada } = req.body;
 
-    // El usuario debe venir del middleware de autenticación.
     const usuarioId = req.usuario?.id;
 
+    // Verificar autenticación.
     if (!usuarioId) {
       return res.status(401).json({
         ok: false,
@@ -27,34 +179,136 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
+    // Validar fecha y horario.
     if (!esFechaFutura(fecha, horario)) {
       return res.status(400).json({
         ok: false,
-        mensaje: "La fecha y el horario deben ser futuros.",
+        mensaje: "La fecha y el horario deben ser válidos y futuros.",
       });
     }
 
-    const nuevaReserva = await Reserva.create({
-      usuario: usuarioId,
-      fecha,
-      horario,
-      comensales,
+    // Validar comensales.
+    if (!esCantidadValida(comensales)) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "La cantidad de comensales debe estar entre 1 y 12.",
+      });
+    }
+
+    // Si el cliente eligió una mesa, validar su ID.
+    if (
+      mesaSolicitada != null &&
+      !mongoose.isValidObjectId(mesaSolicitada)
+    ) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El ID de la mesa no es válido.",
+      });
+    }
+
+    // Buscar mesas activas con capacidad suficiente.
+    const filtroMesas = {
+      activa: true,
+      capacidad: { $gte: comensales },
+    };
+
+    // Si eligió una mesa, buscar únicamente esa.
+    if (mesaSolicitada != null) {
+      filtroMesas._id = mesaSolicitada;
+    }
+
+    // Priorizar mesas de menor capacidad suficiente.
+    const mesas = await Mesa.find(filtroMesas).sort({
+      capacidad: 1,
+      _id: 1,
     });
 
-    return res.status(201).json({
-      ok: true,
-      mensaje: "Reserva creada correctamente.",
-      reserva: nuevaReserva,
+    // Si no existe una mesa adecuada.
+    if (mesas.length === 0) {
+      return res.status(409).json({
+        ok: false,
+        mensaje:
+          "No hay mesas activas con capacidad suficiente para esta reserva.",
+      });
+    }
+
+    // Buscar las mesas ocupadas en ese turno.
+    const reservasOcupadas = await Reserva.find({
+      fecha,
+      horario,
+      estado: "confirmada",
+      mesa: { $in: mesas.map((mesa) => mesa._id) },
+    }).select("mesa");
+
+    const mesasOcupadas = new Set(
+      reservasOcupadas.map((reserva) => String(reserva.mesa))
+    );
+
+    // Filtrar mesas inicialmente disponibles.
+    const mesasDisponibles = mesas.filter(
+      (mesa) => !mesasOcupadas.has(String(mesa._id))
+    );
+
+    // Si todas están ocupadas.
+    if (mesasDisponibles.length === 0) {
+      return res.status(409).json({
+        ok: false,
+        mensaje:
+          "No hay mesas disponibles para la fecha y horario seleccionados.",
+      });
+    }
+
+    // ==================================================
+    // ASIGNACIÓN Y CONTROL DE CONCURRENCIA
+    // ==================================================
+
+    // Intentar reservar una mesa disponible.
+    // El índice único de MongoDB impide que dos solicitudes
+    // confirmen la misma mesa para el mismo turno.
+    for (const mesa of mesasDisponibles) {
+      try {
+        const nuevaReserva = await Reserva.create({
+          usuario: usuarioId,
+          mesa: mesa._id,
+          fecha,
+          horario,
+          comensales,
+          estado: "confirmada",
+        });
+
+        return res.status(201).json({
+          ok: true,
+          mensaje: "Reserva creada correctamente.",
+          reserva: nuevaReserva,
+        });
+      } catch (error) {
+        // Otra solicitud reservó esta mesa al mismo tiempo.
+        // Si hay otra disponible, intentamos con la siguiente.
+        if (esErrorReservaDuplicada(error)) {
+          continue;
+        }
+
+        // Cualquier otro error se envía al middleware general.
+        throw error;
+      }
+    }
+
+    // Si todas las mesas fueron ocupadas durante los intentos.
+    return res.status(409).json({
+      ok: false,
+      mensaje:
+        "Las mesas disponibles acaban de ocuparse. Elegí otro horario.",
     });
   } catch (error) {
     next(error);
   }
 };
 
+// ======================================================
+// OBTENER MIS RESERVAS
+// GET /api/reservas/mias
+// ======================================================
 
-/**
- * Obtener las reservas del usuario autenticado.
- */
 export const obtenerMisReservas = async (req, res, next) => {
   try {
     const usuarioId = req.usuario?.id;
@@ -68,7 +322,10 @@ export const obtenerMisReservas = async (req, res, next) => {
 
     const reservas = await Reserva.find({
       usuario: usuarioId,
-    }).sort({ fecha: 1, horario: 1 });
+    }).sort({
+      fecha: 1,
+      horario: 1,
+    });
 
     return res.status(200).json({
       ok: true,
@@ -80,6 +337,10 @@ export const obtenerMisReservas = async (req, res, next) => {
   }
 };
 
+// ======================================================
+// CANCELAR MI RESERVA
+// PATCH /api/reservas/:id/cancelar
+// ======================================================
 
 export const cancelarMiReserva = async (req, res, next) => {
   try {
@@ -102,7 +363,10 @@ export const cancelarMiReserva = async (req, res, next) => {
 
     const reserva = await Reserva.findById(id);
 
-    if (!reserva || String(reserva.usuario) !== String(usuarioId)) {
+    if (
+      !reserva ||
+      String(reserva.usuario) !== String(usuarioId)
+    ) {
       return res.status(404).json({
         ok: false,
         mensaje: "Reserva no encontrada.",
@@ -116,7 +380,6 @@ export const cancelarMiReserva = async (req, res, next) => {
       });
     }
 
-    // Comprobar la fecha y hora de la reserva en Argentina.
     if (!esFechaFutura(reserva.fecha, reserva.horario)) {
       return res.status(400).json({
         ok: false,
@@ -125,6 +388,7 @@ export const cancelarMiReserva = async (req, res, next) => {
     }
 
     reserva.estado = "cancelada";
+
     await reserva.save();
 
     return res.status(200).json({
