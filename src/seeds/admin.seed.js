@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Usuario from "../model/usuarios.js";
+import Usuario from "../models/usuarios.js";
 
 const crearAdmin = async () => {
 try {
