@@ -1,6 +1,6 @@
 import Reserva from "../models/Reserva.js";
 import { isValidObjectId } from "mongoose";
-import Mesa from "../model/mesas.js";
+import Mesa from "../models/mesas.js";
 
 const CAMPOS_PERMITIDOS = ["nombre", "zona", "capacidad", "activa"];
 

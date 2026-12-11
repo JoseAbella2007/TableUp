@@ -1,4 +1,4 @@
-import Usuario from "../model/usuarios.js";
+import Usuario from "../models/usuarios.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
