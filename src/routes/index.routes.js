@@ -2,6 +2,7 @@ import { Router } from "express";
 import reservasRouter from "./reservas.routes.js";
 import autenticacionRoutes from "./autenticacion.routes.js";
 import mesasRoutes from "./mesas.routes.js";
+import contactoRoutes from "./contacto.routes.js";
 
 const router = Router();
 
@@ -20,5 +21,8 @@ router.use("/autenticacion", autenticacionRoutes);
 
 // Rutas de mesas (CRUD, solo administrador).
 router.use("/mesas", mesasRoutes);
+
+// Mensajes del formulario de contacto.
+router.use("/contacto", contactoRoutes);
 
 export default router;
