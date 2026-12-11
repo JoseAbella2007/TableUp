@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Reserva from "../models/Reserva.js";
-import Mesa from "../model/mesas.js";
+import Mesa from "../models/mesas.js";
 
 // ======================================================
 // CONFIGURACIÓN
@@ -353,4 +353,4 @@ export const eliminarReservaAdmin = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-};
+};

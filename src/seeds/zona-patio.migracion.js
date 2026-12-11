@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Mesa from "../model/mesas.js";
+import Mesa from "../models/mesas.js";
 
 // Migración única: la zona "terraza" pasó a llamarse "patio".
 // Actualiza las mesas que ya estaban guardadas con la zona vieja.
