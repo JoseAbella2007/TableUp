@@ -7,7 +7,8 @@
     "start": "node index",
     "dev": "node --env-file .env --watch index",
     "seed:admin": "node --env-file .env src/seeds/admin.seed.js",
-    "migrar:zona-patio": "node --env-file .env src/seeds/zona-patio.migracion.js"
+    "migrar:zona-patio": "node --env-file .env src/seeds/zona-patio.migracion.js",
+    "seed:resenas": "node --env-file .env src/seeds/resenas.seed.js"
   },
   "keywords": [],
   "author": "",

@@ -5,6 +5,7 @@ import autenticacionRoutes from "./autenticacion.routes.js";
 import mesasRoutes from "./mesas.routes.js";
 import contactoRoutes from "./contacto.routes.js";
 import adminReservasRoutes from "./adminReservas.routes.js";
+import resenasRoutes from "./resenas.routes.js";
 
 const router = Router();
 
@@ -31,5 +32,8 @@ router.use("/contacto", contactoRoutes);
 // La autenticación y el rol administrador se validan
 // dentro de adminReservas.routes.js.
 router.use("/admin/reservas", adminReservasRoutes);
+
+// Reseñas de los clientes (públicas para leer; crear con sesión; moderar solo admin).
+router.use("/resenas", resenasRoutes);
 
 export default router;
