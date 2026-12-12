@@ -3,6 +3,7 @@ import {
   crearMesa,
   listarMesas,
   listarMesasActivas,
+  obtenerPlano,
   editarMesa,
   eliminarMesa,
 } from "../controllers/mesas.controllers.js";
@@ -12,12 +13,16 @@ import {
   validarCrearMesa,
   validarEditarMesa,
   validarIdMesa,
+  validarPlano,
 } from "../middleware/validarMesas.js";
 
 const router = Router();
 
 // Pública: mesas activas, para calcular disponibilidad
 router.get("/activas", listarMesasActivas);
+
+// Pública: plano del salón con el estado de cada mesa para un turno
+router.get("/plano", validarPlano, obtenerPlano);
 
 // Solo administrador
 router.use(verificarToken, verificarRol("administrador"));
