@@ -1,13 +1,14 @@
 
 import { body, validationResult } from "express-validator";
 
-// Horarios de ejemplo, a confirmar con el equipo.
-export const HORARIOS_RESERVA = [
-  "12:00",
-  "13:30",
-  "20:00",
-  "21:30",
-];
+import {
+  HORARIOS_RESERVA,
+  esTurnoDelDia,
+  turnosDelDia,
+} from "../config/horarios.js";
+
+// Los turnos se definen en un solo lugar: src/config/horarios.js.
+export { HORARIOS_RESERVA };
 
 export const validarCrearReserva = [
   body("fecha")
@@ -61,6 +62,16 @@ export const validarCrearReserva = [
       fechaUTC.getUTCDate() !== dia
     ) {
       return true;
+    }
+
+    // El restaurante tiene que abrir ese día y tener ese turno.
+    if (!esTurnoDelDia(fecha, horario)) {
+      const turnos = turnosDelDia(fecha);
+      throw new Error(
+        turnos.length
+          ? `Ese día los turnos son: ${turnos.join(", ")}.`
+          : "El restaurante está cerrado ese día."
+      );
     }
 
     // Horario local de Argentina (UTC-3).
