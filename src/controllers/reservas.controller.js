@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
 import Reserva from "../models/Reserva.js";
 import Mesa from "../models/mesas.js";
+import { turnosDelDia, esTurnoDelDia } from "../config/horarios.js";
 
 // ======================================================
 // CONFIGURACIÓN
 // ======================================================
 
-const HORARIOS_RESERVA = ["12:00", "13:30", "20:00", "21:30"];
 
 const MAX_COMENSALES = 12;
 
@@ -39,7 +39,8 @@ const esFechaValida = (fecha) => {
 const esFechaFutura = (fecha, horario) => {
   if (!esFechaValida(fecha)) return false;
 
-  if (!HORARIOS_RESERVA.includes(horario)) return false;
+  // El restaurante tiene que tener ese turno ese día (ver src/config/horarios.js).
+  if (!esTurnoDelDia(fecha, horario)) return false;
 
   const fechaReserva = new Date(
     `${fecha}T${horario}:00-03:00`
@@ -121,7 +122,8 @@ export const consultarDisponibilidad = async (req, res, next) => {
     }).select("mesa horario");
 
     // Calcular mesas disponibles por horario.
-    const horarios = HORARIOS_RESERVA.map((horario) => {
+    // Solo los turnos de ese día (un día cerrado devuelve la lista vacía).
+    const horarios = turnosDelDia(fecha).map((horario) => {
       const horarioFuturo = esFechaFutura(fecha, horario);
 
       if (!horarioFuturo) {
