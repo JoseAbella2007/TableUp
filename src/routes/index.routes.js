@@ -17,6 +17,7 @@ router.get("/health", (req, res) => {
 router.use("/reservas", reservasRouter);
 
 router.use("/admin/usuarios", usuariosRoutes);
+router.use("/usuarios", usuariosRoutes);
 
 // Rutas de autenticación del equipo.
 router.use("/autenticacion", autenticacionRoutes);
