@@ -51,12 +51,35 @@ export const listarUsuarios = async (req, res, next) => {
         next(error);
     }
 };
-
 export const actualizarUsuario = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { nombre, correo, rol } = req.body;
 
+        // Comprobar que el usuario exista
+        const usuarioActual = await Usuario.findById(id);
+
+        if (!usuarioActual) {
+            return res.status(404).json({
+                ok: false,
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        // Comprobar si otro usuario ya utiliza ese correo
+        const usuarioExistente = await Usuario.findOne({
+            correo,
+            _id: { $ne: id }
+        });
+
+        if (usuarioExistente) {
+            return res.status(409).json({
+                ok: false,
+                mensaje: "El correo ya está registrado"
+            });
+        }
+
+        // Actualizar usuario
         const usuario = await Usuario.findByIdAndUpdate(
             id,
             {
@@ -69,13 +92,6 @@ export const actualizarUsuario = async (req, res, next) => {
                 runValidators: true
             }
         ).select("-contraseña");
-
-        if (!usuario) {
-            return res.status(404).json({
-                ok: false,
-                mensaje: "Usuario no encontrado"
-            });
-        }
 
         return res.status(200).json({
             ok: true,
@@ -93,4 +109,4 @@ export const actualizarUsuario = async (req, res, next) => {
 
         next(error);
     }
-}
+};
