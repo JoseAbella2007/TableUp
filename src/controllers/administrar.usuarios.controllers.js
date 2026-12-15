@@ -110,12 +110,13 @@ export const actualizarUsuario = async (req, res, next) => {
         next(error);
     }
 };
+
 export const actualizarEstadoUsuario = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { estado } = req.body;
 
-        // Validar el estado recibido
+        // Validar el estado
         if (!["activo", "suspendido"].includes(estado)) {
             return res.status(400).json({
                 ok: false,
@@ -123,6 +124,47 @@ export const actualizarEstadoUsuario = async (req, res, next) => {
             });
         }
 
+        // Buscar usuario
+        const usuarioActual = await Usuario.findById(id);
+
+        if (!usuarioActual) {
+            return res.status(404).json({
+                ok: false,
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        // Evitar que el administrador se suspenda a sí mismo
+        if (
+            req.usuario.id.toString() === id &&
+            estado === "suspendido"
+        ) {
+            return res.status(403).json({
+                ok: false,
+                mensaje: "No podés suspender tu propia cuenta"
+            });
+        }
+
+        // Evitar suspender al último administrador activo
+        if (
+            usuarioActual.rol === "administrador" &&
+            usuarioActual.estado === "activo" &&
+            estado === "suspendido"
+        ) {
+            const administradoresActivos = await Usuario.countDocuments({
+                rol: "administrador",
+                estado: "activo"
+            });
+
+            if (administradoresActivos <= 1) {
+                return res.status(403).json({
+                    ok: false,
+                    mensaje: "No se puede suspender al último administrador activo"
+                });
+            }
+        }
+
+        // Actualizar estado
         const usuario = await Usuario.findByIdAndUpdate(
             id,
             { estado },
@@ -131,13 +173,6 @@ export const actualizarEstadoUsuario = async (req, res, next) => {
                 runValidators: true
             }
         ).select("-contraseña");
-
-        if (!usuario) {
-            return res.status(404).json({
-                ok: false,
-                mensaje: "Usuario no encontrado"
-            });
-        }
 
         return res.status(200).json({
             ok: true,
@@ -151,11 +186,21 @@ export const actualizarEstadoUsuario = async (req, res, next) => {
         next(error);
     }
 };
+
 export const eliminarUsuario = async (req, res, next) => {
     try {
         const { id } = req.params;
 
-        const usuario = await Usuario.findByIdAndDelete(id);
+        // Evitar que el administrador se elimine a sí mismo
+        if (req.usuario.id.toString() === id) {
+            return res.status(403).json({
+                ok: false,
+                mensaje: "No podés eliminar tu propia cuenta"
+            });
+        }
+
+        // Buscar usuario
+        const usuario = await Usuario.findById(id);
 
         if (!usuario) {
             return res.status(404).json({
@@ -163,6 +208,27 @@ export const eliminarUsuario = async (req, res, next) => {
                 mensaje: "Usuario no encontrado"
             });
         }
+
+        // Evitar eliminar al último administrador activo
+        if (
+            usuario.rol === "administrador" &&
+            usuario.estado === "activo"
+        ) {
+            const administradoresActivos = await Usuario.countDocuments({
+                rol: "administrador",
+                estado: "activo"
+            });
+
+            if (administradoresActivos <= 1) {
+                return res.status(403).json({
+                    ok: false,
+                    mensaje: "No se puede eliminar al último administrador activo"
+                });
+            }
+        }
+
+        // Eliminar usuario
+        await Usuario.findByIdAndDelete(id);
 
         return res.status(200).json({
             ok: true,

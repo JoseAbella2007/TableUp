@@ -75,6 +75,28 @@ export const validarListadoUsuarios = [
         next();
     }
 ];
+export const validarIdUsuario = [
+    param("id")
+        .isMongoId()
+        .withMessage("El ID del usuario no es válido"),
+
+    (req, res, next) => {
+        const errores = validationResult(req);
+
+        if (!errores.isEmpty()) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "El ID del usuario no es válido",
+                errores: errores.array().map(error => ({
+                    campo: error.path,
+                    mensaje: error.msg
+                }))
+            });
+        }
+
+        next();
+    }
+];
 export const validarActualizarUsuario = [
     param("id")
         .isMongoId()
