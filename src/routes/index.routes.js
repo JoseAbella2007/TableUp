@@ -2,6 +2,7 @@ import { Router } from "express";
 import reservasRouter from "./reservas.routes.js";
 import autenticacionRoutes from "./autenticacion.routes.js";
 import mesasRoutes from "./mesas.routes.js";
+import usuariosRoutes from "./usuarios.routes.js";
 
 const router = Router();
 
@@ -14,6 +15,8 @@ router.get("/health", (req, res) => {
 
 // Rutas del sistema de reservas.
 router.use("/reservas", reservasRouter);
+
+router.use("/usuarios", usuariosRoutes);
 
 // Rutas de autenticación del equipo.
 router.use("/autenticacion", autenticacionRoutes);
