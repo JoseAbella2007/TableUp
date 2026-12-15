@@ -37,3 +37,41 @@ export const validarRegistro = [
         next();
     }
 ];
+export const validarListadoUsuarios = [
+    query("nombre")
+        .optional()
+        .trim()
+        .isLength({ min: 2, max: 100 })
+        .withMessage("El nombre debe tener entre 2 y 100 caracteres"),
+
+    query("estado")
+        .optional()
+        .isIn(["activo", "suspendido"])
+        .withMessage("El estado debe ser activo o suspendido"),
+
+    query("pagina")
+        .optional()
+        .isInt({ min: 1 })
+        .withMessage("La página debe ser un número mayor a 0"),
+
+    query("limite")
+        .optional()
+        .isInt({ min: 1, max: 50 })
+        .withMessage("El límite debe estar entre 1 y 50"),
+
+    (req, res, next) => {
+        const errores = validationResult(req);
+
+        if (!errores.isEmpty()) {
+            return res.status(400).json({
+                mensaje: "Faltan campos o existen datos inválidos",
+                errores: errores.array().map(error => ({
+                    campo: error.path,
+                    mensaje: error.msg
+                }))
+            });
+        }
+
+        next();
+    }
+];
