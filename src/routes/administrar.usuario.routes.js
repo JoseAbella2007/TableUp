@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { listarUsuarios } from "../controllers/usuarios.controller.js";
-import { verificarToken, verificarRol } from "../middlewares/auth.middleware.js";
-import { validarListadoUsuarios } from "../middlewares/usuario.middleware.js";
+import { listarUsuarios } from "../controllers/administrar.usuarios.controllers.js";
+import { verificarToken } from "../middleware/validarToken.js";
+import { verificarRol } from "../middleware/validarRol.js";
+import { validarListadoUsuarios } from "../middleware/validarUsuarios.js";
 
 const router = Router();
 

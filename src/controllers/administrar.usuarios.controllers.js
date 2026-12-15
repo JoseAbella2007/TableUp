@@ -1,4 +1,4 @@
-import Usuario from "../models/usuario.model.js";
+import Usuario from "../models/usuarios.js";
 
 export const listarUsuarios = async (req, res, next) => {
     try {

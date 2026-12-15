@@ -1,4 +1,4 @@
-import { body, validationResult } from "express-validator";
+import { body, validationResult, query } from "express-validator";
 
 export const validarRegistro = [
     body("nombre")

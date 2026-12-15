@@ -2,7 +2,7 @@ import { Router } from "express";
 import reservasRouter from "./reservas.routes.js";
 import autenticacionRoutes from "./autenticacion.routes.js";
 import mesasRoutes from "./mesas.routes.js";
-import usuariosRoutes from "./usuarios.routes.js";
+import usuariosRoutes from "./administrar.usuario.routes.js";
 
 const router = Router();
 
