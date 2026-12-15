@@ -151,3 +151,25 @@ export const actualizarEstadoUsuario = async (req, res, next) => {
         next(error);
     }
 };
+export const eliminarUsuario = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        const usuario = await Usuario.findByIdAndDelete(id);
+
+        if (!usuario) {
+            return res.status(404).json({
+                ok: false,
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        return res.status(200).json({
+            ok: true,
+            mensaje: "Usuario eliminado correctamente"
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
