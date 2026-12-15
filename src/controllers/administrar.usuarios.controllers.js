@@ -110,3 +110,44 @@ export const actualizarUsuario = async (req, res, next) => {
         next(error);
     }
 };
+export const actualizarEstadoUsuario = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { estado } = req.body;
+
+        // Validar el estado recibido
+        if (!["activo", "suspendido"].includes(estado)) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "El estado debe ser activo o suspendido"
+            });
+        }
+
+        const usuario = await Usuario.findByIdAndUpdate(
+            id,
+            { estado },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select("-contraseña");
+
+        if (!usuario) {
+            return res.status(404).json({
+                ok: false,
+                mensaje: "Usuario no encontrado"
+            });
+        }
+
+        return res.status(200).json({
+            ok: true,
+            mensaje: estado === "suspendido"
+                ? "Usuario suspendido correctamente"
+                : "Usuario reactivado correctamente",
+            usuario
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
