@@ -65,6 +65,16 @@ export const actualizarUsuario = async (req, res, next) => {
                 mensaje: "Usuario no encontrado"
             });
         }
+        
+        if (
+            req.usuario.id.toString() === id &&
+            rol === "usuario"
+        ) {
+        return res.status(403).json({
+        ok: false,
+        mensaje: "No podés quitarte el rol de administrador"
+    });
+}
 
         // Comprobar si otro usuario ya utiliza ese correo
         const usuarioExistente = await Usuario.findOne({
