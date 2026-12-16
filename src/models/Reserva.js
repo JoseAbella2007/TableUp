@@ -42,6 +42,23 @@ const reservaSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+// Evita dos reservas confirmadas para la misma mesa,
+// fecha y horario, incluso ante solicitudes simultáneas.
+// Las reservas canceladas no bloquean la mesa.
+reservaSchema.index(
+  {
+    mesa: 1,
+    fecha: 1,
+    horario: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      estado: "confirmada",
+      mesa: { $type: "objectId" },
+    },
+  }
+);
 
 const Reserva = mongoose.model("Reserva", reservaSchema);
 
