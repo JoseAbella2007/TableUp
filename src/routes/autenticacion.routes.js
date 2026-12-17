@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { registrarUsuario, iniciarSesion } from "../controllers/autenticacion.controllers.js";
-import { validarRegistro } from "../middleware/validarUsuarios.js";
+import { validarRegistro, validarLogin } from "../middleware/validarUsuarios.js";
 import { verificarToken } from "../middleware/validarToken.js";
 import { verificarRol } from "../middleware/validarRol.js";
 
 const router = Router();
 
-router.post("/login", iniciarSesion);
+router.post("/login", validarLogin, iniciarSesion);
 router.post("/registro", validarRegistro, registrarUsuario);
 
 router.get("/perfil", verificarToken, (req, res) => {
