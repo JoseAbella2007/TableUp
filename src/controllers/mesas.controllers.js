@@ -1,4 +1,5 @@
 import Reserva from "../models/Reserva.js";
+import { liberarSenasVencidas } from "../helpers/senas.js";
 import { isValidObjectId } from "mongoose";
 import Mesa from "../models/mesas.js";
 
@@ -87,6 +88,9 @@ export const obtenerPlano = async (req, res) => {
   try {
     const { fecha, horario } = req.query;
     const comensales = Number(req.query.comensales);
+
+    // Liberar las mesas de reservas cuya seña no se pagó a tiempo.
+    await liberarSenasVencidas();
 
     const mesas = await Mesa.find({ activa: true })
       .sort({ zona: 1, nombre: 1 })

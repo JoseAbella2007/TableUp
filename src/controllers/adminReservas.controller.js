@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Reserva from "../models/Reserva.js";
 import Mesa from "../models/mesas.js";
+import { liberarSenasVencidas } from "../helpers/senas.js";
 import { esTurnoDelDia } from "../config/horarios.js";
 
 // ======================================================
@@ -92,6 +93,8 @@ export const listarReservasAdmin = async (req, res, next) => {
 
       filtros.estado = estado;
     }
+
+    await liberarSenasVencidas();
 
     const reservas = await Reserva.find(filtros)
       .populate("usuario", "nombre correo")

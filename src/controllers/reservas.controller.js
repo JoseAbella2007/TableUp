@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import Reserva from "../models/Reserva.js";
 import Mesa from "../models/mesas.js";
 import { turnosDelDia, esTurnoDelDia } from "../config/horarios.js";
+import { calcularSena, calcularVencimiento, senaActiva } from "../config/sena.js";
+import { liberarSenasVencidas } from "../helpers/senas.js";
 
 // ======================================================
 // CONFIGURACIÓN
@@ -106,6 +108,9 @@ export const consultarDisponibilidad = async (req, res, next) => {
       });
     }
 
+    // Liberar las mesas de reservas cuya seña no se pagó a tiempo.
+    await liberarSenasVencidas();
+
     // Buscar mesas reales, activas y con capacidad suficiente.
     const mesas = await Mesa.find({
       activa: true,
@@ -208,6 +213,9 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
+    // Liberar las mesas de reservas cuya seña no se pagó a tiempo.
+    await liberarSenasVencidas();
+
     // Buscar mesas activas con capacidad suficiente.
     const filtroMesas = {
       activa: true,
@@ -276,6 +284,14 @@ export const crearReserva = async (req, res, next) => {
           horario,
           comensales,
           estado: "confirmada",
+          // Con la seña activa, la mesa queda ocupada mientras se paga (MINUTOS_PARA_PAGAR).
+          ...(senaActiva() && {
+            sena: {
+              estado: "pendiente",
+              monto: calcularSena(comensales),
+              venceEn: calcularVencimiento(),
+            },
+          }),
         });
 
         return res.status(201).json({
@@ -321,6 +337,8 @@ export const obtenerMisReservas = async (req, res, next) => {
         mensaje: "Debés iniciar sesión para ver tus reservas.",
       });
     }
+
+    await liberarSenasVencidas();
 
     const reservas = await Reserva.find({
       usuario: usuarioId,
