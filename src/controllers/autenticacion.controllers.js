@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import transporter from "../server/mailer.js";
 import { generarTokenRecuperacion } from "../helpers/recuperarToken.js";
+import crypto from "crypto";
 
 export const registrarUsuario = async (req, res, next) => {
     try {
@@ -150,6 +151,47 @@ export const solicitarRecuperacion = async (req, res, next) => {
         return res.status(200).json({
             ok: true,
             mensaje: "Si el correo está registrado, recibirás un enlace para recuperar tu contraseña.",
+        });
+
+    } catch (error) {
+        return next(error);
+    }
+};
+export const restablecerContrasena = async (req, res, next) => {
+    try {
+        const { token } = req.params;
+        const { contraseña } = req.body;
+
+        // Convertir el token recibido al mismo hash guardado en MongoDB.
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+
+        // Buscar usuario con token válido y no vencido.
+        const usuario = await Usuario.findOne({
+            tokenRecuperacion: tokenHash,
+            tokenRecuperacionExpira: { $gt: new Date() },
+        });
+
+        if (!usuario) {
+            const error = new Error("El enlace es inválido o ha vencido.");
+            error.status = 400;
+            return next(error);
+        }
+
+        // Guardar la nueva contraseña.
+        usuario.contraseña = contraseña;
+
+        // Invalidar el token para impedir que se reutilice.
+        usuario.tokenRecuperacion = null;
+        usuario.tokenRecuperacionExpira = null;
+
+        await usuario.save();
+
+        return res.status(200).json({
+            ok: true,
+            mensaje: "La contraseña se restableció correctamente.",
         });
 
     } catch (error) {
