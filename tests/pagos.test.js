@@ -11,6 +11,7 @@ import Usuario from "../src/models/usuarios.js";
 import { mercadoPago } from "../src/services/mercadopago.js";
 import { calcularSena, calcularVencimiento, MINUTOS_PARA_PAGAR } from "../src/config/sena.js";
 import { aplicarPago } from "../src/helpers/senas.js";
+import { mensajeDelPago } from "../src/helpers/mensajesPago.js";
 import { crearReserva } from "../src/controllers/reservas.controller.js";
 
 // Pruebas sin base de datos ni Mercado Pago real: se reemplazan los métodos por funciones de prueba.
@@ -48,6 +49,9 @@ const reservaFalsa = (cambios = {}) => {
 
 let preferenciaPedida;
 
+// Versión real de la búsqueda por orden (antes de reemplazarla en cada prueba).
+const buscarPagosDeOrdenReal = mercadoPago.buscarPagosDeOrden;
+
 async function pedir(metodo, ruta, { datos, quien, headers = {} } = {}) {
   const servidor = app.listen(0);
   try {
@@ -81,6 +85,7 @@ beforeEach(() => {
   });
   mock.method(mercadoPago, "buscarPagosDeReserva", async () => []);
   mock.method(mercadoPago, "obtenerPago", async () => null);
+  mock.method(mercadoPago, "buscarPagosDeOrden", async () => []);
 });
 
 // ---------- Monto ----------
@@ -170,6 +175,86 @@ test("Verificar: con ?pago= consulta ese pago y no acepta uno de otra reserva", 
   assert.equal(datos.sena.estado, "pendiente");
 });
 
+test("Verificar: pago pendiente (CONT) que todavía no aparece en la búsqueda → se lee de la orden", async () => {
+  mock.method(Reserva, "findById", async () =>
+    reservaFalsa({ sena: { estado: "pendiente", monto: 60000, preferenciaId: "pref-123", venceEn: new Date(Date.now() + 600000) } })
+  );
+  let pedido;
+  mock.method(mercadoPago, "buscarPagosDeOrden", async (datos) => {
+    pedido = datos;
+    return [{ id: 31, status: "in_process", external_reference: String(idReserva) }];
+  });
+  const { codigo, datos } = await pedir("GET", `/verificar/${idReserva}`, { quien: idCliente });
+  assert.equal(codigo, 200);
+  assert.equal(datos.estadoPago, "in_process");
+  assert.equal(datos.sena.estado, "pendiente");
+  assert.equal(pedido.preferenciaId, "pref-123");
+});
+
+test("Verificar: con ?orden= usa la orden que manda Mercado Pago al volver", async () => {
+  let pedido;
+  mock.method(mercadoPago, "buscarPagosDeOrden", async (datos) => {
+    pedido = datos;
+    return [{ id: 32, status: "pending", external_reference: String(idReserva) }];
+  });
+  const { datos } = await pedir("GET", `/verificar/${idReserva}?orden=4455`, { quien: idCliente });
+  assert.equal(datos.estadoPago, "pending");
+  assert.equal(pedido.ordenId, "4455");
+});
+
+test("Verificar: pago aprobado que solo figura en la orden → la seña pasa a pagada", async () => {
+  mock.method(Reserva, "findById", async () =>
+    reservaFalsa({ sena: { estado: "pendiente", monto: 60000, preferenciaId: "pref-123", venceEn: new Date(Date.now() + 600000) } })
+  );
+  mock.method(mercadoPago, "buscarPagosDeOrden", async () => [
+    { id: 33, status: "approved", external_reference: String(idReserva), date_approved: "2027-12-01T20:05:00Z" },
+  ]);
+  const { datos } = await pedir("GET", `/verificar/${idReserva}`, { quien: idCliente });
+  assert.equal(datos.sena.estado, "pagada");
+  assert.equal(guardadas.at(-1).sena.idPago, "33");
+});
+
+test("Verificar: sin pagos en ningún lado → estadoPago null (se puede reintentar)", async () => {
+  const { datos } = await pedir("GET", `/verificar/${idReserva}`, { quien: idCliente });
+  assert.equal(datos.estadoPago, null);
+  assert.equal(datos.sena.estado, "pendiente");
+});
+
+test("Verificar: ?orden= con letras → 400", async () => {
+  const { codigo } = await pedir("GET", `/verificar/${idReserva}?orden=abc`, { quien: idCliente });
+  assert.equal(codigo, 400);
+});
+
+test("Verificar: rechazo por fondos insuficientes (FUND) → devuelve el motivo y un mensaje claro", async () => {
+  mock.method(mercadoPago, "buscarPagosDeReserva", async () => [
+    { id: 41, status: "rejected", status_detail: "cc_rejected_insufficient_amount", external_reference: String(idReserva) },
+  ]);
+  const { datos } = await pedir("GET", `/verificar/${idReserva}`, { quien: idCliente });
+  assert.equal(datos.estadoPago, "rejected");
+  assert.equal(datos.detallePago, "cc_rejected_insufficient_amount");
+  assert.match(datos.mensajePago, /fondos suficientes/);
+  assert.equal(datos.sena.estado, "pendiente");
+});
+
+test("Verificar: rechazo por código de seguridad (SECU) → mensaje del código", async () => {
+  mock.method(mercadoPago, "buscarPagosDeReserva", async () => [
+    { id: 42, status: "rejected", status_detail: "cc_rejected_bad_filled_security_code", external_reference: String(idReserva) },
+  ]);
+  const { datos } = await pedir("GET", `/verificar/${idReserva}`, { quien: idCliente });
+  assert.match(datos.mensajePago, /código de seguridad/);
+});
+
+test("Mensajes: cada resultado de prueba de Mercado Pago tiene su mensaje", () => {
+  assert.match(mensajeDelPago("approved", "accredited"), /seña está paga/);
+  assert.match(mensajeDelPago("in_process", "pending_contingency"), /procesando/);
+  assert.match(mensajeDelPago("rejected", "cc_rejected_insufficient_amount"), /fondos/);
+  assert.match(mensajeDelPago("rejected", "cc_rejected_bad_filled_date"), /vencimiento/);
+  assert.match(mensajeDelPago("rejected", "cc_rejected_call_for_authorize"), /autorizar/);
+  assert.match(mensajeDelPago("rejected", "cc_rejected_other_reason"), /rechazado/);
+  assert.match(mensajeDelPago("rejected", "algo_nuevo"), /rechazado/);
+  assert.equal(mensajeDelPago(null, null), null);
+});
+
 test("Verificar: reserva de otra persona 403", async () => {
   const { codigo } = await pedir("GET", `/verificar/${idReserva}`, { quien: idOtro });
   assert.equal(codigo, 403);
@@ -251,4 +336,19 @@ test("Crear reserva sin SENA_ACTIVA: funciona como antes, sin seña", async () =
   const { res, creada } = await crearConMocks();
   assert.equal(res.codigo, 201);
   assert.equal(creada.sena, undefined);
+});
+
+// ---------- Servicio: pagos desde la orden de compra ----------
+test("Orden: devuelve los pagos de la orden de esta reserva e ignora órdenes de otra", async () => {
+  const { MerchantOrder } = await import("mercadopago");
+  process.env.MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || "APP_USR-prueba";
+  mock.method(MerchantOrder.prototype, "search", async () => ({
+    elements: [
+      { external_reference: String(idReserva), payments: [{ id: 1, status: "in_process", date_created: "2027-12-01T20:00:00Z" }] },
+      { external_reference: "otra-reserva", payments: [{ id: 2, status: "approved" }] },
+    ],
+  }));
+  const pagos = await buscarPagosDeOrdenReal.call(mercadoPago, { reservaId: idReserva, preferenciaId: "pref-123" });
+  assert.deepEqual(pagos.map((p) => p.id), [1]);
+  assert.equal(pagos[0].external_reference, String(idReserva));
 });

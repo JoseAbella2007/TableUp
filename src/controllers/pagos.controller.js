@@ -3,6 +3,7 @@ import Reserva from "../models/Reserva.js";
 import { mercadoPago } from "../services/mercadopago.js";
 import { calcularSena } from "../config/sena.js";
 import { aplicarPago, liberarSenasVencidas } from "../helpers/senas.js";
+import { mensajeDelPago } from "../helpers/mensajesPago.js";
 
 const esDuenio = (reserva, usuario) => String(reserva.usuario) === String(usuario?.id);
 
@@ -76,6 +77,8 @@ export const crearPreferenciaPago = async (req, res, next) => {
 };
 
 // GET /api/pagos/verificar/:reservaId
+// Opcionales (los manda Mercado Pago al volver): ?pago=<payment_id> y ?orden=<merchant_order_id>
+// Funciona sin webhook: sirve en local y en la demo.
 export const verificarPago = async (req, res, next) => {
   try {
     await liberarSenasVencidas();
@@ -84,13 +87,26 @@ export const verificarPago = async (req, res, next) => {
     if (!reserva) return;
 
     if (reserva.sena?.estado === "pendiente") {
+      // 1) Si el front manda el id del pago, se consulta ese pago.
       let pagos = [];
 
       if (req.query.pago) {
         const pago = await mercadoPago.obtenerPago(req.query.pago);
         if (String(pago?.external_reference) === String(reserva._id)) pagos = [pago];
-      } else {
+      }
+
+      // 2) Si no, se buscan los pagos de la reserva.
+      if (pagos.length === 0) {
         pagos = await mercadoPago.buscarPagosDeReserva(reserva._id);
+      }
+
+      // 3) Si la búsqueda todavía no los muestra (pasa con los pendientes), se mira la orden de compra.
+      if (pagos.length === 0 && (req.query.orden || reserva.sena.preferenciaId)) {
+        pagos = await mercadoPago.buscarPagosDeOrden({
+          reservaId: reserva._id,
+          ordenId: req.query.orden,
+          preferenciaId: reserva.sena.preferenciaId,
+        });
       }
 
       const aprobado = pagos.find((pago) => pago.status === "approved");
@@ -99,16 +115,19 @@ export const verificarPago = async (req, res, next) => {
         await reserva.save();
       }
 
+      // Último estado informado por Mercado Pago (para mostrar "pendiente" o "rechazado").
+      // detallePago y mensajePago explican el motivo (por ejemplo, fondos insuficientes).
       const ultimo = aprobado ?? pagos[0];
-
       return res.status(200).json({
         ok: true,
         estadoPago: ultimo?.status ?? null,
+        detallePago: ultimo?.status_detail ?? null,
+        mensajePago: mensajeDelPago(ultimo?.status, ultimo?.status_detail),
         ...datosSena(reserva),
       });
     }
 
-    return res.status(200).json({ ok: true, estadoPago: null, ...datosSena(reserva) });
+    return res.status(200).json({ ok: true, estadoPago: null, detallePago: null, mensajePago: null, ...datosSena(reserva) });
   } catch (error) {
     return next(error);
   }

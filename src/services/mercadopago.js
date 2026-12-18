@@ -1,4 +1,4 @@
-import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
+import { MercadoPagoConfig, Preference, Payment, MerchantOrder } from "mercadopago";
 
 // Conexión con Mercado Pago (Checkout Pro).
 // El Access Token se lee del .env (MP_ACCESS_TOKEN) y nunca va al front ni al repo.
@@ -72,10 +72,33 @@ export const mercadoPago = {
   },
 
   // Pagos asociados a una reserva (por external_reference), del más nuevo al más viejo.
+  // Ojo: la búsqueda de Mercado Pago puede tardar unos segundos en mostrar un pago nuevo.
   async buscarPagosDeReserva(reservaId) {
     const resultado = await new Payment(obtenerCliente()).search({
       options: { external_reference: String(reservaId), sort: "date_created", criteria: "desc" },
     });
     return resultado.results ?? [];
+  },
+
+  // Pagos de la orden de compra de una reserva. La orden se actualiza al instante
+  // (sirve para los pagos pendientes, que todavía no aparecen en la búsqueda).
+  // Se busca por el id de la orden (merchant_order_id que manda Mercado Pago al volver)
+  // o, si no viene, por el id de la preferencia guardado en la reserva.
+  async buscarPagosDeOrden({ reservaId, ordenId, preferenciaId }) {
+    const ordenes = new MerchantOrder(obtenerCliente());
+    let lista = [];
+    if (ordenId) {
+      lista = [await ordenes.get({ merchantOrderId: ordenId })];
+    } else if (preferenciaId) {
+      const resultado = await ordenes.search({ options: { preference_id: preferenciaId } });
+      lista = resultado.elements ?? [];
+    }
+
+    return lista
+      .filter((orden) => orden && String(orden.external_reference) === String(reservaId))
+      .flatMap((orden) =>
+        (orden.payments ?? []).map((pago) => ({ ...pago, external_reference: orden.external_reference }))
+      )
+      .sort((a, b) => new Date(b.date_created ?? 0) - new Date(a.date_created ?? 0));
   },
 };
