@@ -2,7 +2,7 @@ import Usuario from "../models/usuarios.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 
-export const registrarUsuario = async (req, res) => {
+export const registrarUsuario = async (req, res, next) => {
 try {
     const { nombre, correo, contraseña } = req.body;
     const usuarioExistente = await Usuario.findOne({ correo });
@@ -36,13 +36,10 @@ try {
         mensaje: "El correo ya está registrado",
     });
     }
-
-    return res.status(500).json({
-    mensaje: "Error al registrar el usuario",
-    });
+    return next(error);
 }
 };
-export const iniciarSesion = async (req, res) => {
+export const iniciarSesion = async (req, res, next) => {
 try {
     const { correo, contraseña } = req.body;
 
@@ -87,9 +84,6 @@ process.env.JWT_SECRET,
     },
     });
 } catch (error) {
-    return res.status(500).json({
-    mensaje: "Error al iniciar sesión",
-    error: error.message,
-    });
+    return next(error);
 }
 };
