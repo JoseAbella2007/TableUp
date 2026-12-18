@@ -5,17 +5,8 @@ import { calcularSena } from "../config/sena.js";
 import { aplicarPago, liberarSenasVencidas } from "../helpers/senas.js";
 import { mensajeDelPago } from "../helpers/mensajesPago.js";
 
-// Pago de la seña de una reserva con Mercado Pago (Checkout Pro).
-// Flujo:
-// 1. El cliente crea la reserva (POST /api/reservas): queda con la seña "pendiente".
-// 2. POST /api/pagos/preferencia crea el pago y devuelve el link de Mercado Pago.
-// 3. El cliente paga y vuelve al front (/pago/resultado).
-// 4. GET /api/pagos/verificar/:reservaId le pregunta a Mercado Pago si se pagó.
-//    El webhook (POST /api/pagos/webhook) hace lo mismo cuando el back está publicado.
-
 const esDuenio = (reserva, usuario) => String(reserva.usuario) === String(usuario?.id);
 
-// Datos de la seña que se devuelven al front.
 const datosSena = (reserva) => ({
   reservaId: reserva._id,
   estadoReserva: reserva.estado,
@@ -26,7 +17,6 @@ const datosSena = (reserva) => ({
   },
 });
 
-// Busca la reserva del usuario y responde el error si no se puede usar.
 const buscarReservaPropia = async (req, res) => {
   const reserva = await Reserva.findById(req.params.reservaId ?? req.body.reservaId);
 
@@ -34,14 +24,16 @@ const buscarReservaPropia = async (req, res) => {
     res.status(404).json({ ok: false, mensaje: "La reserva no existe." });
     return null;
   }
+
   if (!esDuenio(reserva, req.usuario)) {
     res.status(403).json({ ok: false, mensaje: "Solo podés pagar la seña de tus propias reservas." });
     return null;
   }
+
   return reserva;
 };
 
-// POST /api/pagos/preferencia  { reservaId }
+// POST /api/pagos/preferencia
 export const crearPreferenciaPago = async (req, res, next) => {
   try {
     await liberarSenasVencidas();
@@ -52,9 +44,11 @@ export const crearPreferenciaPago = async (req, res, next) => {
     if (!reserva.sena?.estado) {
       return res.status(400).json({ ok: false, mensaje: "Esta reserva no requiere seña." });
     }
+
     if (reserva.sena.estado === "pagada") {
       return res.status(409).json({ ok: false, mensaje: "La seña de esta reserva ya está paga.", ...datosSena(reserva) });
     }
+
     if (reserva.estado === "cancelada" || reserva.sena.estado === "vencida" || reserva.sena.venceEn <= new Date()) {
       return res.status(410).json({
         ok: false,
@@ -62,7 +56,6 @@ export const crearPreferenciaPago = async (req, res, next) => {
       });
     }
 
-    // El monto lo calcula SIEMPRE el servidor: comensales × seña por comensal.
     const monto = calcularSena(reserva.comensales);
     reserva.sena.monto = monto;
 
@@ -79,7 +72,7 @@ export const crearPreferenciaPago = async (req, res, next) => {
       ...datosSena(reserva),
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
@@ -96,6 +89,7 @@ export const verificarPago = async (req, res, next) => {
     if (reserva.sena?.estado === "pendiente") {
       // 1) Si el front manda el id del pago, se consulta ese pago.
       let pagos = [];
+
       if (req.query.pago) {
         const pago = await mercadoPago.obtenerPago(req.query.pago);
         if (String(pago?.external_reference) === String(reserva._id)) pagos = [pago];
@@ -116,6 +110,7 @@ export const verificarPago = async (req, res, next) => {
       }
 
       const aprobado = pagos.find((pago) => pago.status === "approved");
+
       if (aprobado && aplicarPago(reserva, aprobado)) {
         await reserva.save();
       }
@@ -134,37 +129,38 @@ export const verificarPago = async (req, res, next) => {
 
     return res.status(200).json({ ok: true, estadoPago: null, detallePago: null, mensajePago: null, ...datosSena(reserva) });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-// Verifica la firma del webhook si está configurado MP_WEBHOOK_SECRET.
-// (Igual se vuelve a consultar el pago a Mercado Pago, así que nadie puede "inventar" un pago.)
+// Verifica la firma del webhook.
 const firmaValida = (req, idPago) => {
   const secreto = process.env.MP_WEBHOOK_SECRET;
   if (!secreto) return true;
 
   const firma = req.headers["x-signature"] ?? "";
   const requestId = req.headers["x-request-id"] ?? "";
+
   const partes = Object.fromEntries(
     firma.split(",").map((parte) => parte.split("=").map((valor) => valor.trim()))
   );
+
   if (!partes.ts || !partes.v1) return false;
 
   const manifiesto = `id:${idPago};request-id:${requestId};ts:${partes.ts};`;
   const esperado = crypto.createHmac("sha256", secreto).update(manifiesto).digest("hex");
+
   return (
     esperado.length === partes.v1.length &&
     crypto.timingSafeEqual(Buffer.from(esperado), Buffer.from(partes.v1))
   );
 };
 
-// POST /api/pagos/webhook  (lo llama Mercado Pago, no el front)
-export const webhookPago = async (req, res) => {
+// POST /api/pagos/webhook
+export const webhookPago = async (req, res, next) => {
   const tipo = req.body?.type ?? req.query.type ?? req.query.topic;
   const idPago = req.body?.data?.id ?? req.query["data.id"] ?? req.query.id;
 
-  // Solo interesan los avisos de pagos.
   if (tipo !== "payment" || !idPago) return res.sendStatus(200);
 
   if (!firmaValida(req, idPago)) {
@@ -178,10 +174,10 @@ export const webhookPago = async (req, res) => {
     if (reserva && aplicarPago(reserva, pago)) {
       await reserva.save();
     }
+
     return res.sendStatus(200);
   } catch (error) {
-    // Con un error, Mercado Pago vuelve a intentar más tarde.
-    console.error("Error al procesar el webhook de Mercado Pago:", error.message);
-    return res.sendStatus(500);
+    return next(error);
   }
 };
+

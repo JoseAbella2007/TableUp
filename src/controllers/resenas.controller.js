@@ -9,7 +9,7 @@ export const esReservaCumplida = (reserva, ahora = Date.now()) => {
   return !Number.isNaN(momento) && momento <= ahora;
 };
 
-// Para mostrar en público solo el nombre y la inicial del apellido: "Ana Pérez" → "Ana P."
+// Para mostrar en público solo el nombre y la inicial del apellido.
 export const nombrePublico = (nombre = "") => {
   const partes = nombre.trim().split(/\s+/).filter(Boolean);
   if (partes.length === 0) return "Comensal";
@@ -33,9 +33,9 @@ const paginar = (req) => {
 };
 
 // ======================================================
-// POST /api/resenas (usuario logueado)
+// POST /api/resenas
 // ======================================================
-export const crearResena = async (req, res) => {
+export const crearResena = async (req, res, next) => {
   try {
     const { reserva: reservaId, estrellas, comentario } = req.body;
 
@@ -70,25 +70,14 @@ export const crearResena = async (req, res) => {
 
     return res.status(201).json({ mensaje: "¡Gracias por tu reseña!", resena });
   } catch (error) {
-    // Dos pedidos al mismo tiempo: el índice único frena el segundo.
-    if (error?.code === 11000) {
-      return res.status(409).json({ mensaje: "Ya dejaste una reseña para esta reserva" });
-    }
-    if (error?.name === "ValidationError") {
-      return res.status(400).json({
-        mensaje: "Faltan campos o existen datos inválidos",
-        errores: Object.values(error.errors).map((e) => ({ campo: e.path, mensaje: e.message })),
-      });
-    }
-    console.error("Error al crear la reseña:", error.message);
-    return res.status(500).json({ mensaje: "Error interno del servidor" });
+    return next(error);
   }
 };
 
 // ======================================================
-// GET /api/resenas (público): solo visibles, de la más nueva a la más vieja, paginadas
+// GET /api/resenas
 // ======================================================
-export const listarResenas = async (req, res) => {
+export const listarResenas = async (req, res, next) => {
   try {
     const { pagina, limite, saltar } = paginar(req);
     const filtro = { visible: true };
@@ -106,15 +95,14 @@ export const listarResenas = async (req, res) => {
       totalPaginas: Math.ceil(total / limite),
     });
   } catch (error) {
-    console.error("Error al listar reseñas:", error.message);
-    return res.status(500).json({ mensaje: "Error interno del servidor" });
+    return next(error);
   }
 };
 
 // ======================================================
-// GET /api/resenas/resumen (público): promedio, total y cantidad por estrellas
+// GET /api/resenas/resumen
 // ======================================================
-export const resumenResenas = async (req, res) => {
+export const resumenResenas = async (req, res, next) => {
   try {
     const grupos = await Resena.aggregate([
       { $match: { visible: true } },
@@ -124,6 +112,7 @@ export const resumenResenas = async (req, res) => {
     const porEstrellas = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     let total = 0;
     let suma = 0;
+
     for (const { _id: estrellas, cantidad } of grupos) {
       porEstrellas[estrellas] = cantidad;
       total += cantidad;
@@ -136,22 +125,21 @@ export const resumenResenas = async (req, res) => {
       porEstrellas,
     });
   } catch (error) {
-    console.error("Error al calcular el resumen de reseñas:", error.message);
-    return res.status(500).json({ mensaje: "Error interno del servidor" });
+    return next(error);
   }
 };
 
 // ======================================================
-// GET /api/resenas/mias (usuario logueado): ids de las reservas que ya reseñó
-// (el front lo usa para saber si muestra "Dejar reseña" en Mis reservas)
+// GET /api/resenas/mias
 // ======================================================
-export const misResenas = async (req, res) => {
+export const misResenas = async (req, res, next) => {
   try {
     const resenas = await Resena.find({ usuario: req.usuario.id }).select("reserva estrellas");
-    return res.status(200).json({ reservasResenadas: resenas.map((r) => String(r.reserva)) });
+    return res.status(200).json({
+      reservasResenadas: resenas.map((r) => String(r.reserva)),
+    });
   } catch (error) {
-    console.error("Error al listar mis reseñas:", error.message);
-    return res.status(500).json({ mensaje: "Error interno del servidor" });
+    return next(error);
   }
 };
 
@@ -159,8 +147,7 @@ export const misResenas = async (req, res) => {
 // ADMINISTRADOR
 // ======================================================
 
-// GET /api/resenas/admin: todas (visibles y ocultas), de la más nueva a la más vieja
-export const listarResenasAdmin = async (req, res) => {
+export const listarResenasAdmin = async (req, res, next) => {
   try {
     const { pagina, limite, saltar } = paginar(req);
 
@@ -177,42 +164,44 @@ export const listarResenasAdmin = async (req, res) => {
       totalPaginas: Math.ceil(total / limite),
     });
   } catch (error) {
-    console.error("Error al listar reseñas (admin):", error.message);
-    return res.status(500).json({ mensaje: "Error interno del servidor" });
+    return next(error);
   }
 };
 
-// PATCH /api/resenas/:id/visibilidad  { "visible": false }
-export const cambiarVisibilidad = async (req, res) => {
+// PATCH /api/resenas/:id/visibilidad
+export const cambiarVisibilidad = async (req, res, next) => {
   try {
     const resena = await Resena.findByIdAndUpdate(
       req.params.id,
       { visible: req.body.visible },
       { new: true }
     );
+
     if (!resena) {
       return res.status(404).json({ mensaje: "Reseña no encontrada" });
     }
+
     return res.status(200).json({
       mensaje: resena.visible ? "Reseña visible" : "Reseña oculta",
       resena,
     });
   } catch (error) {
-    console.error("Error al cambiar la visibilidad:", error.message);
-    return res.status(500).json({ mensaje: "Error interno del servidor" });
+    return next(error);
   }
 };
 
 // DELETE /api/resenas/:id
-export const eliminarResena = async (req, res) => {
+export const eliminarResena = async (req, res, next) => {
   try {
     const resena = await Resena.findByIdAndDelete(req.params.id);
+
     if (!resena) {
       return res.status(404).json({ mensaje: "Reseña no encontrada" });
     }
+
     return res.status(200).json({ mensaje: "Reseña eliminada" });
   } catch (error) {
-    console.error("Error al eliminar la reseña:", error.message);
-    return res.status(500).json({ mensaje: "Error interno del servidor" });
+    return next(error);
   }
 };
+
