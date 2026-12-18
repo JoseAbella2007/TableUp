@@ -20,5 +20,6 @@ export const validarPreferencia = [
 export const validarVerificacion = [
   param("reservaId").isMongoId().withMessage("El ID de la reserva no es válido"),
   query("pago").optional().isNumeric().withMessage("El ID del pago no es válido"),
+  query("orden").optional().isNumeric().withMessage("El ID de la orden no es válido"),
   responderErrores,
 ];
