@@ -29,16 +29,19 @@ const usuarioSchema = new Schema(
     type: String,
     required: true,
     minLength: 8,
-    maxLength: 20,
+    maxLength: 60,
     trim: true,
     validate: {
         validator: (valor) => {
-        return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,18}$/.test(
-            valor,
-        );
+            // Aceptar hashes de bcrypt.
+            if (valor.startsWith("$2")) {
+                return true;
+            }
+
+            // Validar contraseñas originales.
+            return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,18}$/.test(valor);
         },
-        message:
-        "La contrasena debe tener entre 8 y 18 caracteres e incluir mayuscula, minuscula, numero y caracter especial",
+        message: "La contraseña debe tener entre 8 y 18 caracteres e incluir mayúscula, minúscula, número y carácter especial",
     },
 },
         rol: {
@@ -51,6 +54,14 @@ const usuarioSchema = new Schema(
     enum: ["activo", "suspendido"],
     default: "activo",
 },
+        tokenRecuperacion: {
+        type: String,
+        default: null,
+    },
+        tokenRecuperacionExpira: {
+        type: Date,
+        default: null,
+    },
 },
 {
     timestamps: true,
