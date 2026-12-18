@@ -15,9 +15,14 @@ export const validarRegistro = [
     body("correo")
         .notEmpty()
         .withMessage("El correo es obligatorio")
+        .bail()
+        .trim()
+        .toLowerCase()
         .isEmail()
         .withMessage("El correo electrónico no tiene un formato válido")
-        .normalizeEmail(),
+        .bail()
+        .isLength({ min: 10, max: 50 })
+        .withMessage("El correo debe tener entre 10 y 50 caracteres"),
 
     body("contraseña")
         .notEmpty()
@@ -47,13 +52,32 @@ export const validarLogin = [
         .notEmpty()
         .withMessage("El correo es obligatorio")
         .bail()
+        .trim()
+        .toLowerCase()
         .isEmail()
         .withMessage("El correo no tiene un formato válido"),
 
     body("contraseña")
         .notEmpty()
         .withMessage("La contraseña es obligatoria"),
-    ]
+
+    (req, res, next) => {
+        const errores = validationResult(req);
+
+        if (!errores.isEmpty()) {
+            return res.status(400).json({
+                mensaje: "Los datos de inicio de sesión son inválidos",
+                errores: errores.array().map(error => ({
+                    campo: error.path,
+                    mensaje: error.msg
+                }))
+            });
+        }
+
+        next();
+    }
+];
+
 export const validarListadoUsuarios = [
     query("nombre")
         .optional()
@@ -81,8 +105,7 @@ export const validarListadoUsuarios = [
 
         if (!errores.isEmpty()) {
             return res.status(400).json({
-                mensaje: "Los datos de inicio de sesión son inválidos",
-                mensaje: "Faltan campos o existen datos inválidos",
+                mensaje: "Los datos del listado son inválidos",
                 errores: errores.array().map(error => ({
                     campo: error.path,
                     mensaje: error.msg
@@ -93,6 +116,7 @@ export const validarListadoUsuarios = [
         next();
     }
 ];
+
 export const validarIdUsuario = [
     param("id")
         .isMongoId()
@@ -115,6 +139,7 @@ export const validarIdUsuario = [
         next();
     }
 ];
+
 export const validarActualizarUsuario = [
     param("id")
         .isMongoId()
@@ -132,9 +157,13 @@ export const validarActualizarUsuario = [
         .notEmpty()
         .withMessage("El correo es obligatorio")
         .bail()
+        .trim()
+        .toLowerCase()
         .isEmail()
         .withMessage("El correo electrónico no tiene un formato válido")
-        .normalizeEmail(),
+        .bail()
+        .isLength({ min: 10, max: 50 })
+        .withMessage("El correo debe tener entre 10 y 50 caracteres"),
 
     body("rol")
         .notEmpty()
