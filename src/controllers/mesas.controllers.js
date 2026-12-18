@@ -1,4 +1,5 @@
 import Reserva from "../models/Reserva.js";
+import { liberarSenasVencidas } from "../helpers/senas.js";
 import { isValidObjectId } from "mongoose";
 import Mesa from "../models/mesas.js";
 
@@ -74,6 +75,46 @@ export const listarMesasActivas = async (_req, res) => {
   try {
     const mesas = await Mesa.find({ activa: true }).sort({ zona: 1, nombre: 1 });
     return res.status(200).json(mesas);
+  } catch (error) {
+    return manejarError(res, error);
+  }
+};
+
+// Plano del salón para la página de Reservas.
+// Devuelve las mesas activas con su estado para un turno:
+// "ocupada" si ya tiene una reserva confirmada, "chica" si no entra el grupo
+// y "disponible" si se puede elegir. No expone datos de quién reservó.
+export const obtenerPlano = async (req, res) => {
+  try {
+    const { fecha, horario } = req.query;
+    const comensales = Number(req.query.comensales);
+
+    // Liberar las mesas de reservas cuya seña no se pagó a tiempo.
+    await liberarSenasVencidas();
+
+    const mesas = await Mesa.find({ activa: true })
+      .sort({ zona: 1, nombre: 1 })
+      .select("nombre zona capacidad")
+      .lean();
+
+    const reservas = await Reserva.find({
+      fecha,
+      horario,
+      estado: "confirmada",
+      mesa: { $in: mesas.map((mesa) => mesa._id) },
+    })
+      .select("mesa")
+      .lean();
+    const ocupadas = new Set(reservas.map((reserva) => String(reserva.mesa)));
+
+    const plano = mesas.map((mesa) => {
+      let estado = "disponible";
+      if (ocupadas.has(String(mesa._id))) estado = "ocupada";
+      else if (mesa.capacidad < comensales) estado = "chica";
+      return { ...mesa, estado };
+    });
+
+    return res.status(200).json({ fecha, horario, comensales, mesas: plano });
   } catch (error) {
     return manejarError(res, error);
   }

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { validarCrearReserva } from "../src/validators/reservas.validator.js";
+import { validarCrearReserva } from "../src/middleware/validarReservas.js";
 
 // Creamos un servidor de prueba independiente.
 const app = express();
