@@ -191,3 +191,35 @@ export const validarActualizarUsuario = [
         next();
     }
 ];
+
+export const validarRestablecimiento = [
+    param("token")
+        .notEmpty()
+        .withMessage("El token de recuperación es obligatorio"),
+
+    body("contraseña")
+        .notEmpty()
+        .withMessage("La contraseña es obligatoria")
+        .bail()
+        .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,18}$/)
+        .withMessage(
+            "La contraseña debe tener entre 8 y 18 caracteres e incluir mayúscula, minúscula, número y carácter especial"
+        ),
+
+    (req, res, next) => {
+        const errores = validationResult(req);
+
+        if (!errores.isEmpty()) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "La nueva contraseña es inválida",
+                errores: errores.array().map(error => ({
+                    campo: error.path,
+                    mensaje: error.msg
+                }))
+            });
+        }
+
+        next();
+    }
+];
