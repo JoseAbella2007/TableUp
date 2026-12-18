@@ -1,4 +1,5 @@
 import Reserva from "../models/Reserva.js";
+import { liberarSenasVencidas } from "../helpers/senas.js";
 import { isValidObjectId } from "mongoose";
 import Mesa from "../models/mesas.js";
 
@@ -9,54 +10,31 @@ const filtrarCampos = (body = {}) =>
     Object.entries(body).filter(([clave]) => CAMPOS_PERMITIDOS.includes(clave))
   );
 
-const manejarError = (res, error) => {
-  if (error.name === "ValidationError") {
-    return res.status(400).json({
-      mensaje: "Faltan campos o existen datos inválidos",
-      errores: Object.values(error.errors).map((e) => ({
-        campo: e.path,
-        mensaje: e.message,
-      })),
-    });
-  }
-  if (error.name === "CastError") {
-    return res.status(400).json({
-      mensaje: "Faltan campos o existen datos inválidos",
-      errores: [{ campo: error.path, mensaje: "El valor enviado no es válido" }],
-    });
-  }
-  if (error.code === 11000) {
-    return res.status(409).json({
-      mensaje: "Ya existe una mesa con ese nombre",
-    });
-  }
-  console.error("Error en mesas:", error.message);
-  return res.status(500).json({ mensaje: "Error interno del servidor" });
-};
-
 // Indica si la mesa tiene reservas confirmadas de hoy en adelante (hora de Argentina).
 const tieneReservasFuturas = async (mesaId) => {
   const hoy = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Argentina/Buenos_Aires",
   });
+
   const reserva = await Reserva.exists({
     mesa: mesaId,
     estado: "confirmada",
     fecha: { $gte: hoy },
   });
-  return Boolean(reserva);
-}
 
-export const crearMesa = async (req, res) => {
+  return Boolean(reserva);
+};
+
+export const crearMesa = async (req, res, next) => {
   try {
     const mesa = await Mesa.create(filtrarCampos(req.body));
     return res.status(201).json({ mensaje: "Mesa creada", mesa });
   } catch (error) {
-    return manejarError(res, error);
+    return next(error);
   }
 };
 
-export const listarMesas = async (req, res) => {
+export const listarMesas = async (req, res, next) => {
   try {
     const filtro = {};
     if (req.query.zona) filtro.zona = req.query.zona;
@@ -66,27 +44,26 @@ export const listarMesas = async (req, res) => {
     const mesas = await Mesa.find(filtro).sort({ zona: 1, nombre: 1 });
     return res.status(200).json(mesas);
   } catch (error) {
-    return manejarError(res, error);
+    return next(error);
   }
 };
 
-export const listarMesasActivas = async (_req, res) => {
+export const listarMesasActivas = async (_req, res, next) => {
   try {
     const mesas = await Mesa.find({ activa: true }).sort({ zona: 1, nombre: 1 });
     return res.status(200).json(mesas);
   } catch (error) {
-    return manejarError(res, error);
+    return next(error);
   }
 };
 
 // Plano del salón para la página de Reservas.
-// Devuelve las mesas activas con su estado para un turno:
-// "ocupada" si ya tiene una reserva confirmada, "chica" si no entra el grupo
-// y "disponible" si se puede elegir. No expone datos de quién reservó.
-export const obtenerPlano = async (req, res) => {
+export const obtenerPlano = async (req, res, next) => {
   try {
     const { fecha, horario } = req.query;
     const comensales = Number(req.query.comensales);
+
+    await liberarSenasVencidas();
 
     const mesas = await Mesa.find({ activa: true })
       .sort({ zona: 1, nombre: 1 })
@@ -101,6 +78,7 @@ export const obtenerPlano = async (req, res) => {
     })
       .select("mesa")
       .lean();
+
     const ocupadas = new Set(reservas.map((reserva) => String(reserva.mesa)));
 
     const plano = mesas.map((mesa) => {
@@ -112,13 +90,14 @@ export const obtenerPlano = async (req, res) => {
 
     return res.status(200).json({ fecha, horario, comensales, mesas: plano });
   } catch (error) {
-    return manejarError(res, error);
+    return next(error);
   }
 };
 
-export const editarMesa = async (req, res) => {
+export const editarMesa = async (req, res, next) => {
   try {
     const { id } = req.params;
+
     if (!isValidObjectId(id)) {
       return res.status(400).json({ mensaje: "El id de la mesa no es válido" });
     }
@@ -127,23 +106,27 @@ export const editarMesa = async (req, res) => {
       new: true,
       runValidators: true,
     });
+
     if (!mesa) {
       return res.status(404).json({ mensaje: "Mesa no encontrada" });
     }
+
     return res.status(200).json({ mensaje: "Mesa actualizada", mesa });
   } catch (error) {
-    return manejarError(res, error);
+    return next(error);
   }
 };
 
-export const eliminarMesa = async (req, res) => {
+export const eliminarMesa = async (req, res, next) => {
   try {
     const { id } = req.params;
+
     if (!isValidObjectId(id)) {
       return res.status(400).json({ mensaje: "El id de la mesa no es válido" });
     }
 
     const mesa = await Mesa.findById(id);
+
     if (!mesa) {
       return res.status(404).json({ mensaje: "Mesa no encontrada" });
     }
@@ -157,6 +140,6 @@ export const eliminarMesa = async (req, res) => {
     await mesa.deleteOne();
     return res.status(200).json({ mensaje: "Mesa eliminada" });
   } catch (error) {
-    return manejarError(res, error);
+    return next(error);
   }
 };

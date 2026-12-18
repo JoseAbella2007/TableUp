@@ -1,0 +1,81 @@
+import { MercadoPagoConfig, Preference, Payment } from "mercadopago";
+
+// Conexión con Mercado Pago (Checkout Pro).
+// El Access Token se lee del .env (MP_ACCESS_TOKEN) y nunca va al front ni al repo.
+// Se agrupa todo en un objeto para poder reemplazar las funciones en los tests.
+
+let cliente = null;
+
+const obtenerCliente = () => {
+  if (!process.env.MP_ACCESS_TOKEN) {
+    const error = new Error("Falta configurar MP_ACCESS_TOKEN en el .env del back.");
+    error.status = 500;
+    throw error;
+  }
+  if (!cliente) {
+    cliente = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN });
+  }
+  return cliente;
+};
+
+// Mercado Pago solo acepta "auto_return" y "notification_url" con direcciones https públicas.
+const esHttps = (url) => typeof url === "string" && url.startsWith("https://");
+
+export const mercadoPago = {
+  // Crea la preferencia de pago de la seña de una reserva y devuelve { id, link }.
+  async crearPreferencia({ reserva, monto, venceEn }) {
+    const front = process.env.FRONT_URL || "http://localhost:5173";
+    const back = process.env.BACK_URL;
+    const reservaId = String(reserva._id);
+
+    const body = {
+      items: [
+        {
+          id: `sena-${reservaId}`,
+          title: `Seña de reserva en Ónix · ${reserva.fecha} ${reserva.horario}`,
+          description: `Seña para ${reserva.comensales} comensal(es)`,
+          quantity: 1,
+          unit_price: monto,
+          currency_id: "ARS",
+        },
+      ],
+      // Con esto se encuentra el pago de cada reserva (verificación y webhook).
+      external_reference: reservaId,
+      back_urls: {
+        success: `${front}/pago/resultado?estado=aprobado&reserva=${reservaId}`,
+        pending: `${front}/pago/resultado?estado=pendiente&reserva=${reservaId}`,
+        failure: `${front}/pago/resultado?estado=rechazado&reserva=${reservaId}`,
+      },
+      // El link de pago deja de funcionar cuando vence la seña.
+      expires: true,
+      expiration_date_from: new Date().toISOString(),
+      expiration_date_to: venceEn.toISOString(),
+      statement_descriptor: "ONIX RESTO",
+    };
+
+    if (esHttps(front)) body.auto_return = "approved";
+    if (esHttps(back)) body.notification_url = `${back}/api/pagos/webhook`;
+
+    const preferencia = await new Preference(obtenerCliente()).create({ body });
+
+    // En modo prueba Mercado Pago devuelve también "sandbox_init_point".
+    const dePrueba = process.env.MP_ACCESS_TOKEN?.startsWith("TEST-");
+    return {
+      id: preferencia.id,
+      link: dePrueba && preferencia.sandbox_init_point ? preferencia.sandbox_init_point : preferencia.init_point,
+    };
+  },
+
+  // Datos de un pago por su id.
+  async obtenerPago(idPago) {
+    return new Payment(obtenerCliente()).get({ id: idPago });
+  },
+
+  // Pagos asociados a una reserva (por external_reference), del más nuevo al más viejo.
+  async buscarPagosDeReserva(reservaId) {
+    const resultado = await new Payment(obtenerCliente()).search({
+      options: { external_reference: String(reservaId), sort: "date_created", criteria: "desc" },
+    });
+    return resultado.results ?? [];
+  },
+};

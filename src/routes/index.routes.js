@@ -7,6 +7,7 @@ import usuariosRoutes from "./administrar.usuario.routes.js";
 import contactoRoutes from "./contacto.routes.js";
 import adminReservasRoutes from "./adminReservas.routes.js";
 import resenasRoutes from "./resenas.routes.js";
+import pagosRoutes from "./pagos.routes.js";
 
 const router = Router();
 
@@ -38,5 +39,8 @@ router.use("/admin/reservas", adminReservasRoutes);
 
 // Reseñas de los clientes (públicas para leer; crear con sesión; moderar solo admin).
 router.use("/resenas", resenasRoutes);
+
+// Pago de la seña de las reservas con Mercado Pago.
+router.use("/pagos", pagosRoutes);
 
 export default router;
