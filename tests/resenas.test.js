@@ -156,8 +156,6 @@ test("listado: paginación inválida da 400", async () => {
   assert.equal((await pedir("GET", "/?limite=100")).codigo, 400);
 });
 
-<<<<<<< HEAD
-=======
 test("listado: pagina, limite y totalPaginas vuelven como números (para el botón Ver más)", async () => {
   const consulta = { sort: () => consulta, skip: () => consulta, limit: () => consulta, populate: async () => [] };
   mock.method(Resena, "find", () => consulta);
@@ -170,7 +168,6 @@ test("listado: pagina, limite y totalPaginas vuelven como números (para el bot�
 });
 
 // ---------- Solo admin ----------
->>>>>>> 78b999d1742fa2ffd1c661c57970c0ea087de85c
 test("ocultar y eliminar: un usuario común recibe 403", async () => {
   const id = String(new mongoose.Types.ObjectId());
   assert.equal((await pedir("PATCH", `/${id}/visibilidad`, { datos: { visible: false }, quien: idCliente })).codigo, 403);

@@ -95,7 +95,6 @@ export const verificarPago = async (req, res, next) => {
     // También se revisan las señas vencidas: el pago puede haberse aprobado tarde.
     if (["pendiente", "vencida"].includes(reserva.sena?.estado)) {
       // 1) Si el front manda el id del pago, se consulta ese pago.
-    if (reserva.sena?.estado === "pendiente") {
       let pagos = [];
 
       if (req.query.pago) {
