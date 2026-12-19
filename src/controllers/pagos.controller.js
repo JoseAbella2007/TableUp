@@ -5,7 +5,6 @@ import { calcularSena } from "../config/sena.js";
 import { aplicarPago, liberarSenasVencidas, resolverPagoTardio, guardarReserva } from "../helpers/senas.js";
 import { mensajeDelPago } from "../helpers/mensajesPago.js";
 
-// Si Mercado Pago no responde o falla, se avisa con un 502 y un mensaje claro.
 const responderErrorMercadoPago = (error, res) => {
   if (!error?.mercadoPago) return false;
   console.error("Mercado Pago no respondió:", error.cause?.message ?? error.message);
@@ -92,15 +91,15 @@ export const verificarPago = async (req, res, next) => {
     const reserva = await buscarReservaPropia(req, res);
     if (!reserva) return;
 
-    // También se revisan las señas vencidas: el pago puede haberse aprobado tarde.
+    // También se revisan las señas vencidas porque el pago puede haberse aprobado tarde.
     if (["pendiente", "vencida"].includes(reserva.sena?.estado)) {
-      // 1) Si el front manda el id del pago, se consulta ese pago.
-    if (reserva.sena?.estado === "pendiente") {
       let pagos = [];
 
       if (req.query.pago) {
         const pago = await mercadoPago.obtenerPago(req.query.pago);
-        if (String(pago?.external_reference) === String(reserva._id)) pagos = [pago];
+        if (String(pago?.external_reference) === String(reserva._id)) {
+          pagos = [pago];
+        }
       }
 
       if (pagos.length === 0) {
@@ -116,25 +115,39 @@ export const verificarPago = async (req, res, next) => {
       }
 
       const aprobado = pagos.find((pago) => pago.status === "approved");
-      // Solo se reactiva si se canceló por vencimiento, no si la canceló el cliente.
+
+      // Solo se reactiva si se canceló por vencimiento.
       const vencioSinPagar = reserva.sena.estado === "vencida";
 
       if (aprobado && aplicarPago(reserva, aprobado)) {
-        await resolverPagoTardio(reserva, { sePuedeReactivar: vencioSinPagar });
+        await resolverPagoTardio(reserva, {
+          sePuedeReactivar: vencioSinPagar,
+        });
         await guardarReserva(reserva);
       }
 
       const ultimo = aprobado ?? pagos[0];
+
       return res.status(200).json({
         ok: true,
         estadoPago: ultimo?.status ?? null,
         detallePago: ultimo?.status_detail ?? null,
-        mensajePago: mensajeDelPago(ultimo?.status, ultimo?.status_detail),
+        mensajePago: mensajeDelPago(
+          ultimo?.status,
+          ultimo?.status_detail
+        ),
         ...datosSena(reserva),
       });
     }
 
-    return res.status(200).json({ ok: true, estadoPago: null, detallePago: null, mensajePago: null, ...datosSena(reserva) });
+    return res.status(200).json({
+      ok: true,
+      estadoPago: null,
+      detallePago: null,
+      mensajePago: null,
+      ...datosSena(reserva),
+    });
+
   } catch (error) {
     if (responderErrorMercadoPago(error, res)) return;
     return next(error);

@@ -9,7 +9,6 @@ const obtenerCliente = () => {
     throw error;
   }
   if (!cliente) {
-    // timeout: si Mercado Pago no responde en 8 segundos, se corta el pedido.
     cliente = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN, options: { timeout: 8000 } });
   }
   return cliente;

@@ -24,7 +24,6 @@ const formatear = (resena, completo = false) => ({
   ...(completo && { visible: resena.visible, reserva: resena.reserva, correo: resena.usuario?.correo }),
 });
 
-// En Express 5 los valores de req.query siempre llegan como texto: se pasan a número acá.
 const paginar = (req) => {
   const pagina = Number(req.query.pagina) || 1;
   const limite = Number(req.query.limite) || LIMITE_POR_DEFECTO;
