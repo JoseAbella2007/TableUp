@@ -1,9 +1,17 @@
 import crypto from "node:crypto";
 import Reserva from "../models/Reserva.js";
-import { mercadoPago } from "../services/mercadopago.js";
+import { mercadoPago, MENSAJE_SIN_MERCADO_PAGO } from "../services/mercadopago.js";
 import { calcularSena } from "../config/sena.js";
-import { aplicarPago, liberarSenasVencidas } from "../helpers/senas.js";
+import { aplicarPago, liberarSenasVencidas, resolverPagoTardio, guardarReserva } from "../helpers/senas.js";
 import { mensajeDelPago } from "../helpers/mensajesPago.js";
+
+// Si Mercado Pago no responde o falla, se avisa con un 502 y un mensaje claro.
+const responderErrorMercadoPago = (error, res) => {
+  if (!error?.mercadoPago) return false;
+  console.error("Mercado Pago no respondió:", error.cause?.message ?? error.message);
+  res.status(502).json({ ok: false, mensaje: MENSAJE_SIN_MERCADO_PAGO });
+  return true;
+};
 
 const esDuenio = (reserva, usuario) => String(reserva.usuario) === String(usuario?.id);
 
@@ -14,6 +22,7 @@ const datosSena = (reserva) => ({
     estado: reserva.sena?.estado ?? null,
     monto: reserva.sena?.monto ?? null,
     venceEn: reserva.sena?.venceEn ?? null,
+    aDevolver: reserva.sena?.aDevolver ?? false,
   },
 });
 
@@ -71,6 +80,7 @@ export const crearPreferenciaPago = async (req, res, next) => {
       ...datosSena(reserva),
     });
   } catch (error) {
+    if (responderErrorMercadoPago(error, res)) return;
     return next(error);
   }
 };
@@ -82,6 +92,9 @@ export const verificarPago = async (req, res, next) => {
     const reserva = await buscarReservaPropia(req, res);
     if (!reserva) return;
 
+    // También se revisan las señas vencidas: el pago puede haberse aprobado tarde.
+    if (["pendiente", "vencida"].includes(reserva.sena?.estado)) {
+      // 1) Si el front manda el id del pago, se consulta ese pago.
     if (reserva.sena?.estado === "pendiente") {
       let pagos = [];
 
@@ -103,9 +116,12 @@ export const verificarPago = async (req, res, next) => {
       }
 
       const aprobado = pagos.find((pago) => pago.status === "approved");
+      // Solo se reactiva si se canceló por vencimiento, no si la canceló el cliente.
+      const vencioSinPagar = reserva.sena.estado === "vencida";
 
       if (aprobado && aplicarPago(reserva, aprobado)) {
-        await reserva.save();
+        await resolverPagoTardio(reserva, { sePuedeReactivar: vencioSinPagar });
+        await guardarReserva(reserva);
       }
 
       const ultimo = aprobado ?? pagos[0];
@@ -120,6 +136,7 @@ export const verificarPago = async (req, res, next) => {
 
     return res.status(200).json({ ok: true, estadoPago: null, detallePago: null, mensajePago: null, ...datosSena(reserva) });
   } catch (error) {
+    if (responderErrorMercadoPago(error, res)) return;
     return next(error);
   }
 };
@@ -160,8 +177,11 @@ export const webhookPago = async (req, res, next) => {
     const pago = await mercadoPago.obtenerPago(idPago);
     const reserva = pago?.external_reference ? await Reserva.findById(pago.external_reference) : null;
 
+    const vencioSinPagar = reserva?.sena?.estado === "vencida";
+
     if (reserva && aplicarPago(reserva, pago)) {
-      await reserva.save();
+      await resolverPagoTardio(reserva, { sePuedeReactivar: vencioSinPagar });
+      await guardarReserva(reserva);
     }
 
     return res.sendStatus(200);

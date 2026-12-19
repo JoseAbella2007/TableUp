@@ -1,4 +1,5 @@
 import Usuario from "../models/usuarios.js";
+import Reserva from "../models/Reserva.js";
 
 export const listarUsuarios = async (req, res, next) => {
     try {
@@ -211,6 +212,15 @@ export const eliminarUsuario = async (req, res, next) => {
                 return next(error);
             }
         }
+
+        // Las reservas futuras del usuario se cancelan, así no quedan mesas ocupadas.
+        const hoy = new Date().toLocaleDateString("en-CA", {
+            timeZone: "America/Argentina/Buenos_Aires",
+        });
+        await Reserva.updateMany(
+            { usuario: id, estado: "confirmada", fecha: { $gte: hoy } },
+            { $set: { estado: "cancelada" } }
+        );
 
         await Usuario.findByIdAndDelete(id);
 

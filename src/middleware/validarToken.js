@@ -7,6 +7,7 @@ try {
 
     if (!authorization || !authorization.startsWith("Bearer ")) {
     return res.status(401).json({
+        ok: false,
         mensaje: "No se proporcionó un token de autenticación"
     });
     }
@@ -19,12 +20,14 @@ try {
 
     if (!usuario) {
     return res.status(401).json({
+        ok: false,
         mensaje: "El usuario ya no existe"
     });
     }
 
     if (usuario.estado === "suspendido") {
     return res.status(403).json({
+        ok: false,
         mensaje: "Tu cuenta se encuentra suspendida"
     });
     }
@@ -38,6 +41,7 @@ try {
 
 } catch (error) {
     return res.status(401).json({
+    ok: false,
     mensaje: "Token inválido o expirado"
     });
 }

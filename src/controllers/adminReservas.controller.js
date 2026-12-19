@@ -211,10 +211,15 @@ export const editarReservaAdmin = async (req, res, next) => {
 
     let candidatas = mesasAdecuadas;
 
-    if (mesaPreferida != null) {
+    if (mesa !== undefined && mesa !== null) {
       candidatas = mesasAdecuadas.filter(
-        (item) => String(item._id) === String(mesaPreferida)
+        (item) => String(item._id) === String(mesa)
       );
+    } else if (mesa === undefined && reserva.mesa) {
+      candidatas = [
+        ...mesasAdecuadas.filter((item) => String(item._id) === String(reserva.mesa)),
+        ...mesasAdecuadas.filter((item) => String(item._id) !== String(reserva.mesa)),
+      ];
     }
 
     if (candidatas.length === 0) {

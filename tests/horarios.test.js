@@ -62,13 +62,13 @@ test("Horarios: turnos de cada día", () => {
 test("Validación: rechaza reservar un lunes (cerrado)", async () => {
   const { codigo, datos } = await validar({ fecha: LUNES, horario: "20:00", comensales: 2 });
   assert.equal(codigo, 400);
-  assert.ok(datos.errores.some((e) => e.msg === "El restaurante está cerrado ese día."));
+  assert.ok(datos.errores.some((e) => e.mensaje === "El restaurante está cerrado ese día."));
 });
 
 test("Validación: rechaza un turno que ese día no existe", async () => {
   const { codigo, datos } = await validar({ fecha: MARTES, horario: "12:30", comensales: 2 });
   assert.equal(codigo, 400);
-  assert.ok(datos.errores.some((e) => e.msg === "Ese día los turnos son: 20:00, 21:30."));
+  assert.ok(datos.errores.some((e) => e.mensaje === "Ese día los turnos son: 20:00, 21:30."));
 });
 
 test("Validación: acepta el turno del domingo al mediodía", async () => {
