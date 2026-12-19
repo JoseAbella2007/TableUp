@@ -7,7 +7,6 @@ import { consultarDisponibilidad, crearReserva } from "../src/controllers/reserv
 import Mesa from "../src/models/mesas.js";
 import Reserva from "../src/models/Reserva.js";
 
-// Fechas de prueba: 2027-12-13 lunes · 2027-12-14 martes · 2027-12-19 domingo.
 const LUNES = "2027-12-13";
 const MARTES = "2027-12-14";
 const DOMINGO = "2027-12-19";
@@ -32,7 +31,6 @@ async function validar(datos) {
   }
 }
 
-// Respuesta falsa de Express.
 const crearRespuesta = () => ({
   codigo: null,
   datos: null,
@@ -95,7 +93,6 @@ test("Crear reserva: el controlador también rechaza un día cerrado", async () 
   assert.equal(res.codigo, 400);
 });
 
-// Imita la cadena find().select() de Mongoose.
 const conSelect = (resultado) => ({ select: async () => resultado });
 
 test("Disponibilidad: devuelve solo los turnos de ese día", async () => {

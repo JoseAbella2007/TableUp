@@ -5,18 +5,8 @@ import { turnosDelDia, esTurnoDelDia } from "../config/horarios.js";
 import { calcularSena, calcularVencimiento, senaActiva } from "../config/sena.js";
 import { liberarSenasVencidas } from "../helpers/senas.js";
 
-// ======================================================
-// CONFIGURACIÓN
-// ======================================================
-
-
 const MAX_COMENSALES = 12;
 
-// ======================================================
-// FUNCIONES AUXILIARES
-// ======================================================
-
-// Comprueba que la fecha exista y tenga formato YYYY-MM-DD.
 const esFechaValida = (fecha) => {
   if (
     typeof fecha !== "string" ||
@@ -36,12 +26,9 @@ const esFechaValida = (fecha) => {
   );
 };
 
-// Comprueba que la fecha y el horario sean futuros.
-// Los horarios del restaurante se interpretan en Argentina.
 const esFechaFutura = (fecha, horario) => {
   if (!esFechaValida(fecha)) return false;
 
-  // El restaurante tiene que tener ese turno ese día (ver src/config/horarios.js).
   if (!esTurnoDelDia(fecha, horario)) return false;
 
   const fechaReserva = new Date(
@@ -54,7 +41,6 @@ const esFechaFutura = (fecha, horario) => {
   );
 };
 
-// Comprueba la cantidad de comensales.
 const esCantidadValida = (comensales) => {
   return (
     Number.isInteger(comensales) &&
@@ -63,8 +49,6 @@ const esCantidadValida = (comensales) => {
   );
 };
 
-// Comprueba si MongoDB rechazó una reserva por duplicado
-// en el índice único de mesa, fecha y horario.
 const esErrorReservaDuplicada = (error) => {
   if (error.code !== 11000) return false;
 
@@ -77,18 +61,12 @@ const esErrorReservaDuplicada = (error) => {
   );
 };
 
-// ======================================================
-// CONSULTAR DISPONIBILIDAD
-// GET /api/reservas/disponibilidad
-// ======================================================
-
 export const consultarDisponibilidad = async (req, res, next) => {
   try {
     const { fecha, comensales } = req.query;
 
     const cantidad = Number(comensales);
 
-    // Validar fecha.
     if (!esFechaValida(fecha)) {
       return res.status(400).json({
         ok: false,
@@ -96,7 +74,6 @@ export const consultarDisponibilidad = async (req, res, next) => {
       });
     }
 
-    // Validar cantidad de comensales.
     if (
       comensales === undefined ||
       comensales === "" ||
@@ -108,10 +85,8 @@ export const consultarDisponibilidad = async (req, res, next) => {
       });
     }
 
-    // Liberar las mesas de reservas cuya seña no se pagó a tiempo.
     await liberarSenasVencidas();
 
-    // Buscar mesas reales, activas y con capacidad suficiente.
     const mesas = await Mesa.find({
       activa: true,
       capacidad: { $gte: cantidad },
@@ -119,15 +94,12 @@ export const consultarDisponibilidad = async (req, res, next) => {
 
     const mesasIds = mesas.map((mesa) => mesa._id);
 
-    // Buscar reservas confirmadas de esas mesas.
     const reservasOcupadas = await Reserva.find({
       fecha,
       estado: "confirmada",
       mesa: { $in: mesasIds },
     }).select("mesa horario");
 
-    // Calcular mesas disponibles por horario.
-    // Solo los turnos de ese día (un día cerrado devuelve la lista vacía).
     const horarios = turnosDelDia(fecha).map((horario) => {
       const horarioFuturo = esFechaFutura(fecha, horario);
 
@@ -167,18 +139,12 @@ export const consultarDisponibilidad = async (req, res, next) => {
   }
 };
 
-// ======================================================
-// CREAR RESERVA
-// POST /api/reservas
-// ======================================================
-
 export const crearReserva = async (req, res, next) => {
   try {
     const { fecha, horario, comensales, mesa: mesaSolicitada } = req.body;
 
     const usuarioId = req.usuario?.id;
 
-    // Verificar autenticación.
     if (!usuarioId) {
       return res.status(401).json({
         ok: false,
@@ -186,7 +152,6 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
-    // Validar fecha y horario.
     if (!esFechaFutura(fecha, horario)) {
       return res.status(400).json({
         ok: false,
@@ -194,7 +159,6 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
-    // Validar comensales.
     if (!esCantidadValida(comensales)) {
       return res.status(400).json({
         ok: false,
@@ -202,7 +166,6 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
-    // Si el cliente eligió una mesa, validar su ID.
     if (
       mesaSolicitada != null &&
       !mongoose.isValidObjectId(mesaSolicitada)
@@ -213,27 +176,22 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
-    // Liberar las mesas de reservas cuya seña no se pagó a tiempo.
     await liberarSenasVencidas();
 
-    // Buscar mesas activas con capacidad suficiente.
     const filtroMesas = {
       activa: true,
       capacidad: { $gte: comensales },
     };
 
-    // Si eligió una mesa, buscar únicamente esa.
     if (mesaSolicitada != null) {
       filtroMesas._id = mesaSolicitada;
     }
 
-    // Priorizar mesas de menor capacidad suficiente.
     const mesas = await Mesa.find(filtroMesas).sort({
       capacidad: 1,
       _id: 1,
     });
 
-    // Si no existe una mesa adecuada.
     if (mesas.length === 0) {
       return res.status(409).json({
         ok: false,
@@ -242,7 +200,6 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
-    // Buscar las mesas ocupadas en ese turno.
     const reservasOcupadas = await Reserva.find({
       fecha,
       horario,
@@ -254,12 +211,10 @@ export const crearReserva = async (req, res, next) => {
       reservasOcupadas.map((reserva) => String(reserva.mesa))
     );
 
-    // Filtrar mesas inicialmente disponibles.
     const mesasDisponibles = mesas.filter(
       (mesa) => !mesasOcupadas.has(String(mesa._id))
     );
 
-    // Si todas están ocupadas.
     if (mesasDisponibles.length === 0) {
       return res.status(409).json({
         ok: false,
@@ -268,13 +223,6 @@ export const crearReserva = async (req, res, next) => {
       });
     }
 
-    // ==================================================
-    // ASIGNACIÓN Y CONTROL DE CONCURRENCIA
-    // ==================================================
-
-    // Intentar reservar una mesa disponible.
-    // El índice único de MongoDB impide que dos solicitudes
-    // confirmen la misma mesa para el mismo turno.
     for (const mesa of mesasDisponibles) {
       try {
         const nuevaReserva = await Reserva.create({
@@ -284,7 +232,6 @@ export const crearReserva = async (req, res, next) => {
           horario,
           comensales,
           estado: "confirmada",
-          // Con la seña activa, la mesa queda ocupada mientras se paga (MINUTOS_PARA_PAGAR).
           ...(senaActiva() && {
             sena: {
               estado: "pendiente",
@@ -300,18 +247,14 @@ export const crearReserva = async (req, res, next) => {
           reserva: nuevaReserva,
         });
       } catch (error) {
-        // Otra solicitud reservó esta mesa al mismo tiempo.
-        // Si hay otra disponible, intentamos con la siguiente.
         if (esErrorReservaDuplicada(error)) {
           continue;
         }
 
-        // Cualquier otro error se envía al middleware general.
         throw error;
       }
     }
 
-    // Si todas las mesas fueron ocupadas durante los intentos.
     return res.status(409).json({
       ok: false,
       mensaje:
@@ -321,11 +264,6 @@ export const crearReserva = async (req, res, next) => {
     next(error);
   }
 };
-
-// ======================================================
-// OBTENER MIS RESERVAS
-// GET /api/reservas/mias
-// ======================================================
 
 export const obtenerMisReservas = async (req, res, next) => {
   try {
@@ -356,11 +294,6 @@ export const obtenerMisReservas = async (req, res, next) => {
     next(error);
   }
 };
-
-// ======================================================
-// CANCELAR MI RESERVA
-// PATCH /api/reservas/:id/cancelar
-// ======================================================
 
 export const cancelarMiReserva = async (req, res, next) => {
   try {

@@ -7,7 +7,6 @@ import {
   turnosDelDia,
 } from "../config/horarios.js";
 
-// Los turnos se definen en un solo lugar: src/config/horarios.js.
 export { HORARIOS_RESERVA };
 
 export const validarCrearReserva = [
@@ -40,11 +39,9 @@ export const validarCrearReserva = [
     .isInt({ min: 1, max: 12 })
     .withMessage("Los comensales deben ser entre 1 y 12."),
 
-  // Verificar que la reserva sea para un momento futuro.
   body("fecha").custom((fecha, { req }) => {
     const { horario } = req.body;
 
-    // Las validaciones anteriores comprueban fecha y horario.
     if (
       typeof fecha !== "string" ||
       !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
@@ -64,7 +61,6 @@ export const validarCrearReserva = [
       return true;
     }
 
-    // El restaurante tiene que abrir ese día y tener ese turno.
     if (!esTurnoDelDia(fecha, horario)) {
       const turnos = turnosDelDia(fecha);
       throw new Error(
@@ -74,7 +70,6 @@ export const validarCrearReserva = [
       );
     }
 
-    // Horario local de Argentina (UTC-3).
     const fechaReserva = new Date(`${fecha}T${horario}:00-03:00`);
 
     if (fechaReserva.getTime() <= Date.now()) {

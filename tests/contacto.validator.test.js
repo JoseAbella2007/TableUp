@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import express from "express";
 import { validarMensajeContacto } from "../src/middleware/validarContacto.js";
 
-// Servidor de prueba solo con la validación del formulario de contacto.
 const app = express();
 app.use(express.json());
 app.post("/prueba-contacto", validarMensajeContacto, (req, res) => {

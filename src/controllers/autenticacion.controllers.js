@@ -109,7 +109,6 @@ export const solicitarRecuperacion = async (req, res, next) => {
             correo: correoNormalizado,
         });
 
-        // No revelamos si el correo está registrado.
         if (!usuario) {
             return res.status(200).json({
                 ok: true,
@@ -162,13 +161,11 @@ export const restablecerContrasena = async (req, res, next) => {
         const { token } = req.params;
         const { contraseña } = req.body;
 
-        // Convertir el token recibido al mismo hash guardado en MongoDB.
         const tokenHash = crypto
             .createHash("sha256")
             .update(token)
             .digest("hex");
 
-        // Buscar usuario con token válido y no vencido.
         const usuario = await Usuario.findOne({
             tokenRecuperacion: tokenHash,
             tokenRecuperacionExpira: { $gt: new Date() },
@@ -180,10 +177,8 @@ export const restablecerContrasena = async (req, res, next) => {
             return next(error);
         }
 
-        // Guardar la nueva contraseña.
         usuario.contraseña = contraseña;
 
-        // Invalidar el token para impedir que se reutilice.
         usuario.tokenRecuperacion = null;
         usuario.tokenRecuperacionExpira = null;
 

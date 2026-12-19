@@ -18,13 +18,10 @@ import {
 
 const router = Router();
 
-// Pública: mesas activas, para calcular disponibilidad
 router.get("/activas", listarMesasActivas);
 
-// Pública: plano del salón con el estado de cada mesa para un turno
 router.get("/plano", validarPlano, obtenerPlano);
 
-// Solo administrador
 router.use(verificarToken, verificarRol("administrador"));
 
 router.get("/", listarMesas);

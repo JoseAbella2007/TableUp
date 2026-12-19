@@ -16,7 +16,6 @@ const responderErrores = (req, res, next) => {
   next();
 };
 
-// Mismas reglas que el formulario del front: nombre 2-50, correo válido, mensaje 10-500.
 export const validarMensajeContacto = [
   body("nombre")
     .isString()

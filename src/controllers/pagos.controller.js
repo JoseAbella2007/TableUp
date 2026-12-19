@@ -33,7 +33,6 @@ const buscarReservaPropia = async (req, res) => {
   return reserva;
 };
 
-// POST /api/pagos/preferencia
 export const crearPreferenciaPago = async (req, res, next) => {
   try {
     await liberarSenasVencidas();
@@ -76,9 +75,6 @@ export const crearPreferenciaPago = async (req, res, next) => {
   }
 };
 
-// GET /api/pagos/verificar/:reservaId
-// Opcionales (los manda Mercado Pago al volver): ?pago=<payment_id> y ?orden=<merchant_order_id>
-// Funciona sin webhook: sirve en local y en la demo.
 export const verificarPago = async (req, res, next) => {
   try {
     await liberarSenasVencidas();
@@ -87,7 +83,6 @@ export const verificarPago = async (req, res, next) => {
     if (!reserva) return;
 
     if (reserva.sena?.estado === "pendiente") {
-      // 1) Si el front manda el id del pago, se consulta ese pago.
       let pagos = [];
 
       if (req.query.pago) {
@@ -95,12 +90,10 @@ export const verificarPago = async (req, res, next) => {
         if (String(pago?.external_reference) === String(reserva._id)) pagos = [pago];
       }
 
-      // 2) Si no, se buscan los pagos de la reserva.
       if (pagos.length === 0) {
         pagos = await mercadoPago.buscarPagosDeReserva(reserva._id);
       }
 
-      // 3) Si la búsqueda todavía no los muestra (pasa con los pendientes), se mira la orden de compra.
       if (pagos.length === 0 && (req.query.orden || reserva.sena.preferenciaId)) {
         pagos = await mercadoPago.buscarPagosDeOrden({
           reservaId: reserva._id,
@@ -115,8 +108,6 @@ export const verificarPago = async (req, res, next) => {
         await reserva.save();
       }
 
-      // Último estado informado por Mercado Pago (para mostrar "pendiente" o "rechazado").
-      // detallePago y mensajePago explican el motivo (por ejemplo, fondos insuficientes).
       const ultimo = aprobado ?? pagos[0];
       return res.status(200).json({
         ok: true,
@@ -133,7 +124,6 @@ export const verificarPago = async (req, res, next) => {
   }
 };
 
-// Verifica la firma del webhook.
 const firmaValida = (req, idPago) => {
   const secreto = process.env.MP_WEBHOOK_SECRET;
   if (!secreto) return true;
@@ -156,7 +146,6 @@ const firmaValida = (req, idPago) => {
   );
 };
 
-// POST /api/pagos/webhook
 export const webhookPago = async (req, res, next) => {
   const tipo = req.body?.type ?? req.query.type ?? req.query.topic;
   const idPago = req.body?.data?.id ?? req.query["data.id"] ?? req.query.id;

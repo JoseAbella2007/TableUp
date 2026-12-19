@@ -1,16 +1,10 @@
-// Traduce el resultado de un pago de Mercado Pago (status y status_detail)
-// a un mensaje claro para el cliente. Así el front solo tiene que mostrarlo.
-
 const POR_DETALLE = {
-  // Aprobado
   accredited: "¡Listo! Tu seña está paga y tu reserva quedó confirmada.",
 
-  // Pendientes
   pending_contingency: "Estamos procesando tu pago. En unos minutos te confirmamos el resultado.",
   pending_review_manual: "Tu pago está en revisión. En unos minutos te confirmamos el resultado.",
   pending_waiting_payment: "Tu pago todavía no se acreditó. Cuando se acredite, tu seña queda paga.",
 
-  // Rechazados
   cc_rejected_insufficient_amount: "Tu tarjeta no tiene fondos suficientes. Probá con otra tarjeta o medio de pago.",
   cc_rejected_bad_filled_security_code: "El código de seguridad de la tarjeta es incorrecto. Revisalo e intentá de nuevo.",
   cc_rejected_bad_filled_date: "La fecha de vencimiento de la tarjeta es incorrecta. Revisala e intentá de nuevo.",
@@ -35,7 +29,6 @@ const POR_ESTADO = {
 
 export const mensajeDelPago = (estado, detalle) => {
   if (!estado) return null;
-  // Un detalle de "pendiente" no tiene que pisar un rechazo, y viceversa.
   if (detalle && POR_DETALLE[detalle]) {
     const esRechazo = detalle.startsWith("cc_rejected");
     if ((estado === "rejected") === esRechazo) return POR_DETALLE[detalle];

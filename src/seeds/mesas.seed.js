@@ -1,10 +1,6 @@
-// Carga las mesas del restaurante para poder reservar.
-// Sin mesas activas no hay disponibilidad y todos los turnos salen "Completo".
-// Si una mesa ya existe (mismo nombre), no la toca: se puede correr más de una vez.
 import mongoose from "mongoose";
 import Mesa from "../models/mesas.js";
 
-// 12 mesas en las tres zonas, con capacidades variadas (de 2 a 8 personas).
 const MESAS = [
   { nombre: "V1", zona: "ventanal", capacidad: 2 },
   { nombre: "V2", zona: "ventanal", capacidad: 2 },

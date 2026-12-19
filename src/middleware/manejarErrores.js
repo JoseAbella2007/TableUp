@@ -9,7 +9,6 @@ export const manejarErrores = (error, req, res, next) => {
     console.error(error);
     if (res.headersSent) return next(error);
 
-    // Error de ID de MongoDB inválido
     if (error.name === "CastError") {
         return res.status(400).json({
             ok: false,
@@ -17,7 +16,6 @@ export const manejarErrores = (error, req, res, next) => {
         });
     }
 
-    // Error de correo duplicado
     if (error.code === 11000) {
         return res.status(409).json({
             ok: false,

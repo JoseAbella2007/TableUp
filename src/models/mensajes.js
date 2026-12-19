@@ -1,6 +1,5 @@
 import { Schema, model } from "mongoose";
 
-// Mensajes que llegan desde el formulario de la página Contacto.
 const mensajeSchema = new Schema(
   {
     nombre: {

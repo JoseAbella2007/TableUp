@@ -38,11 +38,6 @@ const reservaSchema = new mongoose.Schema(
       default: "confirmada",
     },
 
-    // Seña pagada con Mercado Pago (ver src/controllers/pagos.controller.js).
-    // Las reservas creadas antes de agregar la seña no tienen este campo.
-    // pendiente: esperando el pago (la mesa queda ocupada hasta "venceEn").
-    // pagada: Mercado Pago confirmó el pago.
-    // vencida: no se pagó a tiempo y la reserva se canceló.
     sena: {
       estado: {
         type: String,
@@ -59,9 +54,7 @@ const reservaSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
-// Evita dos reservas confirmadas para la misma mesa,
-// fecha y horario, incluso ante solicitudes simultáneas.
-// Las reservas canceladas no bloquean la mesa.
+
 reservaSchema.index(
   {
     mesa: 1,

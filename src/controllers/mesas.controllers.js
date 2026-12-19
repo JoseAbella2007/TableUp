@@ -10,7 +10,6 @@ const filtrarCampos = (body = {}) =>
     Object.entries(body).filter(([clave]) => CAMPOS_PERMITIDOS.includes(clave))
   );
 
-// Indica si la mesa tiene reservas confirmadas de hoy en adelante (hora de Argentina).
 const tieneReservasFuturas = async (mesaId) => {
   const hoy = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Argentina/Buenos_Aires",
@@ -57,7 +56,6 @@ export const listarMesasActivas = async (_req, res, next) => {
   }
 };
 
-// Plano del salón para la página de Reservas.
 export const obtenerPlano = async (req, res, next) => {
   try {
     const { fecha, horario } = req.query;

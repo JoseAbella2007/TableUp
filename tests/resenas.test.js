@@ -9,7 +9,6 @@ import Reserva from "../src/models/Reserva.js";
 import Usuario from "../src/models/usuarios.js";
 import { esReservaCumplida, nombrePublico } from "../src/controllers/resenas.controller.js";
 
-// Pruebas sin base de datos: se reemplazan los métodos de los modelos por funciones de prueba.
 process.env.JWT_SECRET = "secreto-de-prueba";
 
 const app = express();
@@ -59,7 +58,6 @@ beforeEach(() => {
   mock.method(Resena, "create", async (datos) => ({ _id: new mongoose.Types.ObjectId(), ...datos }));
 });
 
-// ---------- POST /api/resenas ----------
 test("reseña correcta: 201", async () => {
   const { codigo, datos } = await pedir("POST", "/", { datos: valida, quien: idCliente });
   assert.equal(codigo, 201);
@@ -129,7 +127,6 @@ test("reserva con id inválido: 400", async () => {
   assert.equal(codigo, 400);
 });
 
-// ---------- GET /api/resenas/resumen ----------
 test("resumen: promedio, total y cantidad por estrellas", async () => {
   mock.method(Resena, "aggregate", async () => [
     { _id: 5, cantidad: 3 },
@@ -139,7 +136,7 @@ test("resumen: promedio, total y cantidad por estrellas", async () => {
   const { codigo, datos } = await pedir("GET", "/resumen");
   assert.equal(codigo, 200);
   assert.equal(datos.total, 5);
-  assert.equal(datos.promedio, 4.2); // (5·3 + 4 + 2) / 5
+  assert.equal(datos.promedio, 4.2); 
   assert.deepEqual(datos.porEstrellas, { 1: 0, 2: 1, 3: 0, 4: 1, 5: 3 });
 });
 
@@ -150,13 +147,11 @@ test("resumen sin reseñas: promedio 0 y total 0", async () => {
   assert.equal(datos.promedio, 0);
 });
 
-// ---------- GET /api/resenas ----------
 test("listado: paginación inválida da 400", async () => {
   assert.equal((await pedir("GET", "/?pagina=0")).codigo, 400);
   assert.equal((await pedir("GET", "/?limite=100")).codigo, 400);
 });
 
-// ---------- Solo admin ----------
 test("ocultar y eliminar: un usuario común recibe 403", async () => {
   const id = String(new mongoose.Types.ObjectId());
   assert.equal((await pedir("PATCH", `/${id}/visibilidad`, { datos: { visible: false }, quien: idCliente })).codigo, 403);
@@ -179,11 +174,10 @@ test("eliminar una reseña que no existe: 404", async () => {
   assert.equal(codigo, 404);
 });
 
-// ---------- Funciones auxiliares ----------
 test("esReservaCumplida usa la hora de Argentina", () => {
   const reserva = { fecha: "2026-12-11", horario: "21:30" };
-  assert.equal(esReservaCumplida(reserva, Date.parse("2026-12-12T00:29:00Z")), false); // 21:29 en Argentina
-  assert.equal(esReservaCumplida(reserva, Date.parse("2026-12-12T00:30:00Z")), true); // 21:30 en Argentina
+  assert.equal(esReservaCumplida(reserva, Date.parse("2026-12-12T00:29:00Z")), false); 
+  assert.equal(esReservaCumplida(reserva, Date.parse("2026-12-12T00:30:00Z")), true); 
 });
 
 test("nombrePublico muestra nombre e inicial del apellido", () => {

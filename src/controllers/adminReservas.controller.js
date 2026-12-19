@@ -4,15 +4,7 @@ import Mesa from "../models/mesas.js";
 import { liberarSenasVencidas } from "../helpers/senas.js";
 import { esTurnoDelDia } from "../config/horarios.js";
 
-// ======================================================
-// CONFIGURACIÓN
-// ======================================================
-
 const MAX_COMENSALES = 12;
-
-// ======================================================
-// FUNCIONES AUXILIARES
-// ======================================================
 
 const esFechaValida = (fecha) => {
   if (
@@ -36,7 +28,6 @@ const esFechaValida = (fecha) => {
 const esFechaFutura = (fecha, horario) => {
   if (!esFechaValida(fecha)) return false;
 
-  // El restaurante tiene que tener ese turno ese día (ver src/config/horarios.js).
   if (!esTurnoDelDia(fecha, horario)) return false;
 
   const fechaReserva = new Date(`${fecha}T${horario}:00-03:00`);
@@ -59,18 +50,12 @@ const esErrorDuplicado = (error) => {
   return error?.code === 11000;
 };
 
-// ======================================================
-// GET /api/admin/reservas
-// LISTAR TODAS LAS RESERVAS
-// ======================================================
-
 export const listarReservasAdmin = async (req, res, next) => {
   try {
     const { fecha, estado } = req.query;
 
     const filtros = {};
 
-    // Filtrar por fecha.
     if (fecha !== undefined) {
       if (!esFechaValida(fecha)) {
         return res.status(400).json({
@@ -82,7 +67,6 @@ export const listarReservasAdmin = async (req, res, next) => {
       filtros.fecha = fecha;
     }
 
-    // Filtrar por estado.
     if (estado !== undefined) {
       if (!["confirmada", "cancelada"].includes(estado)) {
         return res.status(400).json({
@@ -115,16 +99,10 @@ export const listarReservasAdmin = async (req, res, next) => {
   }
 };
 
-// ======================================================
-// PUT /api/admin/reservas/:id
-// EDITAR UNA RESERVA
-// ======================================================
-
 export const editarReservaAdmin = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // Validar ID de reserva.
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         ok: false,
@@ -132,7 +110,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Buscar la reserva.
     const reserva = await Reserva.findById(id);
 
     if (!reserva) {
@@ -142,10 +119,8 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Datos enviados por el administrador.
     const { fecha, horario, comensales, mesa } = req.body ?? {};
 
-    // No permitir campos ajenos a la edición.
     const camposPermitidos = [
       "fecha",
       "horario",
@@ -168,12 +143,10 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Mantener los datos originales cuando no se modifican.
     const nuevaFecha = fecha ?? reserva.fecha;
     const nuevoHorario = horario ?? reserva.horario;
     const nuevosComensales = comensales ?? reserva.comensales;
 
-    // Validar fecha y horario.
     if (!esFechaFutura(nuevaFecha, nuevoHorario)) {
       return res.status(400).json({
         ok: false,
@@ -182,7 +155,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Validar cantidad de comensales.
     if (!esCantidadValida(nuevosComensales)) {
       return res.status(400).json({
         ok: false,
@@ -191,7 +163,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Validar mesa solicitada si se envió.
     if (
       mesa !== undefined &&
       mesa !== null &&
@@ -203,14 +174,11 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Una mesa explícitamente elegida tiene prioridad.
-    // Si no se especifica, intentamos conservar la actual.
     const mesaPreferida =
       mesa !== undefined
         ? mesa
         : reserva.mesa;
 
-    // Buscar mesas reales, activas y con capacidad.
     const mesasAdecuadas = await Mesa.find({
       activa: true,
       capacidad: { $gte: nuevosComensales },
@@ -227,8 +195,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Buscar otras reservas confirmadas para ese turno.
-    // Excluimos la reserva que estamos editando.
     const reservasOcupadas = await Reserva.find({
       _id: { $ne: reserva._id },
       fecha: nuevaFecha,
@@ -243,7 +209,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       reservasOcupadas.map((item) => String(item.mesa))
     );
 
-    // Construir lista de mesas candidatas.
     let candidatas = mesasAdecuadas;
 
     if (mesaPreferida != null) {
@@ -260,8 +225,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Si se mantiene una mesa elegida, no cambiamos
-    // a otra automáticamente ante un conflicto.
     const seleccionExplicita = mesaPreferida != null;
 
     const libres = candidatas.filter(
@@ -276,9 +239,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Intentar guardar.
-    // El índice único de MongoDB protege contra duplicados
-    // incluso si llegan solicitudes simultáneas.
     for (const mesaDisponible of libres) {
       try {
         reserva.fecha = nuevaFecha;
@@ -322,11 +282,6 @@ export const editarReservaAdmin = async (req, res, next) => {
     next(error);
   }
 };
-
-// ======================================================
-// DELETE /api/admin/reservas/:id
-// ELIMINAR UNA RESERVA
-// ======================================================
 
 export const eliminarReservaAdmin = async (req, res, next) => {
   try {

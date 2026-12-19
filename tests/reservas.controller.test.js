@@ -3,7 +3,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { crearReserva } from "../src/controllers/reservas.controller.js";
 
-// Simula una respuesta del servidor Express.
 const crearRespuesta = () => ({
   codigo: null,
   datos: null,
@@ -19,7 +18,6 @@ const crearRespuesta = () => ({
   },
 });
 
-// PRUEBA 1: Usuario sin iniciar sesión.
 test("Rechazar reserva sin autenticación", async () => {
   const req = {
     body: {
@@ -39,7 +37,6 @@ test("Rechazar reserva sin autenticación", async () => {
   assert.equal(res.datos.ok, false);
 });
 
-// PRUEBA 2: Usuario autenticado con fecha pasada.
 test("Rechazar reserva con fecha pasada", async () => {
   const req = {
     usuario: {
