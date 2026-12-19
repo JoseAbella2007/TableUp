@@ -15,7 +15,6 @@ process.env.JWT_SECRET = "secreto-de-prueba";
 const app = express();
 app.use(express.json());
 app.use("/api/resenas", resenasRoutes);
-// El mismo manejador de errores que usa el servidor.
 app.use(manejarErrores);
 
 const idCliente = new mongoose.Types.ObjectId();

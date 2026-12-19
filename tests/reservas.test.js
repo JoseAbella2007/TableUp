@@ -1,10 +1,8 @@
-
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { validarCrearReserva } from "../src/middleware/validarReservas.js";
 
-// Creamos un servidor de prueba independiente.
 const app = express();
 
 app.use(express.json());
@@ -15,8 +13,6 @@ app.post("/prueba-reservas", validarCrearReserva, (req, res) => {
     mensaje: "Datos válidos",
   });
 });
-
-// Enviamos datos al servidor de prueba.
 async function probarReserva(datos) {
   const servidor = app.listen(0);
 

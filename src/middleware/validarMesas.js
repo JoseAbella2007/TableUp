@@ -56,7 +56,6 @@ export const validarCrearMesa = [...reglasMesa(false), responderErrores];
 export const validarEditarMesa = [idValido, ...reglasMesa(true), responderErrores];
 export const validarIdMesa = [idValido, responderErrores];
 
-// Fecha real con formato YYYY-MM-DD (rechaza, por ejemplo, 2026-02-30).
 const esFechaReal = (fecha) => {
   const [anio, mes, dia] = fecha.split("-").map(Number);
   const f = new Date(Date.UTC(anio, mes - 1, dia));

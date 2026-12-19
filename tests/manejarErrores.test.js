@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { manejarErrores } from "../src/middleware/manejarErrores.js";
 
-// Respuesta falsa para probar el middleware sin levantar el servidor.
 const respuestaFalsa = () => {
   const res = { headersSent: false };
   res.status = (codigo) => { res.codigo = codigo; return res; };

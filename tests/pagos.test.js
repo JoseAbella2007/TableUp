@@ -343,7 +343,6 @@ test("Orden: devuelve los pagos de la orden de esta reserva e ignora órdenes de
   assert.equal(pagos[0].external_reference, String(idReserva));
 });
 
-// ---------- Configuración pública de la seña ----------
 test("Config: informa si la seña está activa y el monto por comensal", async () => {
   const anterior = process.env.SENA_ACTIVA;
   process.env.SENA_ACTIVA = "false";
@@ -357,7 +356,6 @@ test("Config: informa si la seña está activa y el monto por comensal", async (
   process.env.SENA_ACTIVA = anterior;
 });
 
-// ---------- Mercado Pago caído ----------
 test("Preferencia: si Mercado Pago no responde → 502 con mensaje claro", async () => {
   mock.method(mercadoPago, "crearPreferencia", async () => {
     throw Object.assign(new Error("No pudimos conectar con Mercado Pago. Intentá de nuevo en unos minutos."), { mercadoPago: true });
@@ -370,7 +368,6 @@ test("Preferencia: si Mercado Pago no responde → 502 con mensaje claro", async
   assert.match(datos.mensaje, /No pudimos conectar con Mercado Pago/);
 });
 
-// ---------- Pago tardío ----------
 test("Pago tardío: vencida por tiempo y la mesa sigue libre → se reactiva", async () => {
   mock.method(Reserva, "exists", async () => null);
   const reserva = { estado: "cancelada", mesa: "m1", fecha: "2027-01-10", horario: "20:00", sena: { estado: "pagada" } };

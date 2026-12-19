@@ -20,14 +20,12 @@ const esHttps = (url) => typeof url === "string" && url.startsWith("https://");
 export const MENSAJE_SIN_MERCADO_PAGO =
   "No pudimos conectar con Mercado Pago. Intentá de nuevo en unos minutos.";
 
-// Marca los errores de Mercado Pago (caído, lento o rechazo de la API) para responder 502
-// con un mensaje claro en vez de "Error interno del servidor".
 const conMercadoPago = (funcion) =>
   async function (...argumentos) {
     try {
       return await funcion.apply(this, argumentos);
     } catch (error) {
-      if (error.status === 500 && !error.cause) throw error; // falta configurar el token
+      if (error.status === 500 && !error.cause) throw error;
       const errorMP = new Error(MENSAJE_SIN_MERCADO_PAGO, { cause: error });
       errorMP.mercadoPago = true;
       throw errorMP;
@@ -105,7 +103,6 @@ export const mercadoPago = {
   },
 };
 
-// Todas las llamadas a Mercado Pago pasan por conMercadoPago.
 for (const nombre of ["crearPreferencia", "obtenerPago", "buscarPagosDeReserva", "buscarPagosDeOrden"]) {
   mercadoPago[nombre] = conMercadoPago(mercadoPago[nombre]);
 }
