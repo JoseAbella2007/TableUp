@@ -203,13 +203,6 @@ export const editarReservaAdmin = async (req, res, next) => {
       });
     }
 
-    // Una mesa explícitamente elegida tiene prioridad.
-    // Si no se especifica, intentamos conservar la actual.
-    const mesaPreferida =
-      mesa !== undefined
-        ? mesa
-        : reserva.mesa;
-
     // Buscar mesas reales, activas y con capacidad.
     const mesasAdecuadas = await Mesa.find({
       activa: true,
@@ -244,12 +237,20 @@ export const editarReservaAdmin = async (req, res, next) => {
     );
 
     // Construir lista de mesas candidatas.
+    // - Si el admin eligió una mesa, solo esa.
+    // - Si no eligió, primero la mesa actual (si sigue sirviendo) y después las demás:
+    //   así, al subir los comensales, se busca otra mesa en lugar de responder 409.
     let candidatas = mesasAdecuadas;
 
-    if (mesaPreferida != null) {
+    if (mesa !== undefined && mesa !== null) {
       candidatas = mesasAdecuadas.filter(
-        (item) => String(item._id) === String(mesaPreferida)
+        (item) => String(item._id) === String(mesa)
       );
+    } else if (mesa === undefined && reserva.mesa) {
+      candidatas = [
+        ...mesasAdecuadas.filter((item) => String(item._id) === String(reserva.mesa)),
+        ...mesasAdecuadas.filter((item) => String(item._id) !== String(reserva.mesa)),
+      ];
     }
 
     if (candidatas.length === 0) {
@@ -262,7 +263,7 @@ export const editarReservaAdmin = async (req, res, next) => {
 
     // Si se mantiene una mesa elegida, no cambiamos
     // a otra automáticamente ante un conflicto.
-    const seleccionExplicita = mesaPreferida != null;
+    const seleccionExplicita = mesa !== undefined && mesa !== null;
 
     const libres = candidatas.filter(
       (item) => !idsOcupados.has(String(item._id))
