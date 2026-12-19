@@ -42,8 +42,8 @@ const reglasMesa = (opcional) => {
       .withMessage("La zona debe ser salon, ventanal o patio"),
 
     campo(body("capacidad"))
-      .isInt({ min: 1, max: 12 })
-      .withMessage("La capacidad debe ser un número entero entre 1 y 12"),
+      .isInt({ min: 1, max: 8 })
+      .withMessage("La capacidad debe ser un número entero entre 1 y 8"),
 
     body("activa")
       .optional()
@@ -81,7 +81,7 @@ export const validarPlano = [
       throw new Error(turnos.length ? `Ese día los turnos son: ${turnos.join(", ")}` : "El restaurante está cerrado ese día");
     }),
   query("comensales")
-    .isInt({ min: 1, max: 12 })
-    .withMessage("Los comensales deben ser entre 1 y 12"),
+    .isInt({ min: 1, max: 8 })
+    .withMessage("Los comensales deben ser entre 1 y 8"),
   responderErrores,
 ];
