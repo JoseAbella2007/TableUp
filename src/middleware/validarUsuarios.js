@@ -223,3 +223,35 @@ export const validarRestablecimiento = [
         next();
     }
 ];
+
+// POST /api/auth/recuperar-contrasena: el correo es obligatorio y tiene que tener formato válido.
+export const validarRecuperacion = [
+    body("correo")
+        .notEmpty()
+        .withMessage("El correo es obligatorio")
+        .bail()
+        .isString()
+        .withMessage("El correo electrónico no tiene un formato válido")
+        .bail()
+        .trim()
+        .toLowerCase()
+        .isEmail()
+        .withMessage("El correo electrónico no tiene un formato válido"),
+
+    (req, res, next) => {
+        const errores = validationResult(req);
+
+        if (!errores.isEmpty()) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: "El correo para recuperar la contraseña es inválido",
+                errores: errores.array().map(error => ({
+                    campo: error.path,
+                    mensaje: error.msg
+                }))
+            });
+        }
+
+        next();
+    }
+];

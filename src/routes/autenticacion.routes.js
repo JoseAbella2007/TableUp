@@ -7,7 +7,7 @@ import {
     restablecerContrasena
 } from "../controllers/autenticacion.controllers.js";
 
-import { validarRegistro, validarLogin, validarRestablecimiento } from "../middleware/validarUsuarios.js";
+import { validarRegistro, validarLogin, validarRestablecimiento, validarRecuperacion } from "../middleware/validarUsuarios.js";
 import { verificarToken } from "../middleware/validarToken.js";
 import { verificarRol } from "../middleware/validarRol.js";
 
@@ -15,7 +15,7 @@ const router = Router();
 
 router.post("/login", validarLogin, iniciarSesion);
 router.post("/registro", validarRegistro, registrarUsuario);
-router.post("/recuperar-contrasena", solicitarRecuperacion);
+router.post("/recuperar-contrasena", validarRecuperacion, solicitarRecuperacion);
 router.post(
     "/restablecer-contrasena/:token",
     validarRestablecimiento,
