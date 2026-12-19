@@ -33,12 +33,10 @@ const usuarioSchema = new Schema(
     trim: true,
     validate: {
         validator: (valor) => {
-            // Aceptar hashes de bcrypt.
             if (valor.startsWith("$2")) {
                 return true;
             }
 
-            // Validar contraseñas originales.
             return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,18}$/.test(valor);
         },
         message: "La contraseña debe tener entre 8 y 18 caracteres e incluir mayúscula, minúscula, número y carácter especial",

@@ -1,8 +1,6 @@
 import mongoose from "mongoose";
 import Usuario from "../models/usuarios.js";
 
-// La contraseña del admin sale del .env (ADMIN_PASSWORD), nunca del código.
-// Si el admin ya existe y hay ADMIN_PASSWORD, se le cambia la contraseña.
 const CONTRASENA_SEGURA = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{8,18}$/;
 const contrasenaAdmin = process.env.ADMIN_PASSWORD;
 

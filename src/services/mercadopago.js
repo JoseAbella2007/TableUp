@@ -1,9 +1,5 @@
 import { MercadoPagoConfig, Preference, Payment, MerchantOrder } from "mercadopago";
 
-// Conexión con Mercado Pago (Checkout Pro).
-// El Access Token se lee del .env (MP_ACCESS_TOKEN) y nunca va al front ni al repo.
-// Se agrupa todo en un objeto para poder reemplazar las funciones en los tests.
-
 let cliente = null;
 
 const obtenerCliente = () => {
@@ -19,7 +15,6 @@ const obtenerCliente = () => {
   return cliente;
 };
 
-// Mercado Pago solo acepta "auto_return" y "notification_url" con direcciones https públicas.
 const esHttps = (url) => typeof url === "string" && url.startsWith("https://");
 
 export const MENSAJE_SIN_MERCADO_PAGO =
@@ -40,7 +35,6 @@ const conMercadoPago = (funcion) =>
   };
 
 export const mercadoPago = {
-  // Crea la preferencia de pago de la seña de una reserva y devuelve { id, link }.
   async crearPreferencia({ reserva, monto, venceEn }) {
     const front = process.env.FRONT_URL || "http://localhost:5173";
     const back = process.env.BACK_URL;
@@ -57,14 +51,12 @@ export const mercadoPago = {
           currency_id: "ARS",
         },
       ],
-      // Con esto se encuentra el pago de cada reserva (verificación y webhook).
       external_reference: reservaId,
       back_urls: {
         success: `${front}/pago/resultado?estado=aprobado&reserva=${reservaId}`,
         pending: `${front}/pago/resultado?estado=pendiente&reserva=${reservaId}`,
         failure: `${front}/pago/resultado?estado=rechazado&reserva=${reservaId}`,
       },
-      // El link de pago deja de funcionar cuando vence la seña.
       expires: true,
       expiration_date_from: new Date().toISOString(),
       expiration_date_to: venceEn.toISOString(),
@@ -76,7 +68,6 @@ export const mercadoPago = {
 
     const preferencia = await new Preference(obtenerCliente()).create({ body });
 
-    // En modo prueba Mercado Pago devuelve también "sandbox_init_point".
     const dePrueba = process.env.MP_ACCESS_TOKEN?.startsWith("TEST-");
     return {
       id: preferencia.id,
@@ -84,13 +75,10 @@ export const mercadoPago = {
     };
   },
 
-  // Datos de un pago por su id.
   async obtenerPago(idPago) {
     return new Payment(obtenerCliente()).get({ id: idPago });
   },
 
-  // Pagos asociados a una reserva (por external_reference), del más nuevo al más viejo.
-  // Ojo: la búsqueda de Mercado Pago puede tardar unos segundos en mostrar un pago nuevo.
   async buscarPagosDeReserva(reservaId) {
     const resultado = await new Payment(obtenerCliente()).search({
       options: { external_reference: String(reservaId), sort: "date_created", criteria: "desc" },
@@ -98,10 +86,6 @@ export const mercadoPago = {
     return resultado.results ?? [];
   },
 
-  // Pagos de la orden de compra de una reserva. La orden se actualiza al instante
-  // (sirve para los pagos pendientes, que todavía no aparecen en la búsqueda).
-  // Se busca por el id de la orden (merchant_order_id que manda Mercado Pago al volver)
-  // o, si no viene, por el id de la preferencia guardado en la reserva.
   async buscarPagosDeOrden({ reservaId, ordenId, preferenciaId }) {
     const ordenes = new MerchantOrder(obtenerCliente());
     let lista = [];

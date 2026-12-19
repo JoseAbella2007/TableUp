@@ -1,11 +1,7 @@
 import mongoose from "mongoose";
 import Reserva from "../models/Reserva.js";
 
-// Cancela las reservas cuya seña no se pagó a tiempo, para liberar la mesa.
-// Se llama antes de consultar disponibilidad, crear reservas, ver el plano o listar reservas,
-// así no hace falta un proceso aparte corriendo todo el tiempo.
 export const liberarSenasVencidas = async (ahora = new Date()) => {
-  // Sin conexión a la base (por ejemplo, en los tests) no hace nada.
   if (mongoose.connection.readyState !== 1) return 0;
 
   try {
@@ -24,8 +20,6 @@ export const liberarSenasVencidas = async (ahora = new Date()) => {
   }
 };
 
-// Aplica a la reserva el resultado de un pago de Mercado Pago.
-// Devuelve true si la reserva cambió.
 export const aplicarPago = (reserva, pago) => {
   if (!reserva?.sena || !pago) return false;
   if (reserva.sena.estado === "pagada") return false;

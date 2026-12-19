@@ -17,7 +17,6 @@ const responderErrores = (req, res, next) => {
   next();
 };
 
-// POST /api/resenas
 export const validarCrearResena = [
   body("reserva")
     .isMongoId()
@@ -39,7 +38,6 @@ export const validarCrearResena = [
   responderErrores,
 ];
 
-// GET /api/resenas y GET /api/resenas/admin: paginación opcional (?pagina=1&limite=6)
 export const validarPaginacion = [
   query("pagina")
     .optional()
@@ -56,13 +54,11 @@ export const validarPaginacion = [
   responderErrores,
 ];
 
-// Rutas con :id
 export const validarIdResena = [
   param("id").isMongoId().withMessage("La reseña no es válida"),
   responderErrores,
 ];
 
-// PATCH /api/resenas/:id/visibilidad
 export const validarVisibilidad = [
   param("id").isMongoId().withMessage("La reseña no es válida"),
   body("visible")

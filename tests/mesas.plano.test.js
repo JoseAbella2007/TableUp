@@ -6,7 +6,6 @@ import mesasRoutes from "../src/routes/mesas.routes.js";
 import Mesa from "../src/models/mesas.js";
 import Reserva from "../src/models/Reserva.js";
 
-// Pruebas sin base de datos: se reemplazan los métodos de los modelos por funciones de prueba.
 const app = express();
 app.use(express.json());
 app.use("/api/mesas", mesasRoutes);
@@ -16,7 +15,6 @@ const mesaSalon = { _id: id(), nombre: "S1", zona: "salon", capacidad: 4 };
 const mesaChica = { _id: id(), nombre: "V1", zona: "ventanal", capacidad: 2 };
 const mesaPatio = { _id: id(), nombre: "P1", zona: "patio", capacidad: 6 };
 
-// Imita la cadena find().sort().select().lean() de Mongoose.
 const cadena = (resultado) => {
   const consulta = {
     sort: () => consulta,

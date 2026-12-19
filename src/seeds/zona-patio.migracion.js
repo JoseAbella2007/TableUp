@@ -1,9 +1,6 @@
 import mongoose from "mongoose";
 import Mesa from "../models/mesas.js";
 
-// Migración única: la zona "terraza" pasó a llamarse "patio".
-// Actualiza las mesas que ya estaban guardadas con la zona vieja.
-// Se puede correr más de una vez: si no quedan mesas en "terraza", no cambia nada.
 const migrarZonaPatio = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);

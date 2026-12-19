@@ -3,13 +3,11 @@ import Reserva from "../models/Reserva.js";
 
 const LIMITE_POR_DEFECTO = 6;
 
-// Una reserva está "cumplida" cuando su fecha y horario (hora de Argentina) ya pasaron.
 export const esReservaCumplida = (reserva, ahora = Date.now()) => {
   const momento = new Date(`${reserva.fecha}T${reserva.horario}:00-03:00`).getTime();
   return !Number.isNaN(momento) && momento <= ahora;
 };
 
-// Para mostrar en público solo el nombre y la inicial del apellido.
 export const nombrePublico = (nombre = "") => {
   const partes = nombre.trim().split(/\s+/).filter(Boolean);
   if (partes.length === 0) return "Comensal";
@@ -33,9 +31,6 @@ const paginar = (req) => {
   return { pagina, limite, saltar: (pagina - 1) * limite };
 };
 
-// ======================================================
-// POST /api/resenas
-// ======================================================
 export const crearResena = async (req, res, next) => {
   try {
     const { reserva: reservaId, estrellas, comentario } = req.body;
@@ -75,9 +70,6 @@ export const crearResena = async (req, res, next) => {
   }
 };
 
-// ======================================================
-// GET /api/resenas
-// ======================================================
 export const listarResenas = async (req, res, next) => {
   try {
     const { pagina, limite, saltar } = paginar(req);
@@ -100,9 +92,6 @@ export const listarResenas = async (req, res, next) => {
   }
 };
 
-// ======================================================
-// GET /api/resenas/resumen
-// ======================================================
 export const resumenResenas = async (req, res, next) => {
   try {
     const grupos = await Resena.aggregate([
@@ -130,9 +119,6 @@ export const resumenResenas = async (req, res, next) => {
   }
 };
 
-// ======================================================
-// GET /api/resenas/mias
-// ======================================================
 export const misResenas = async (req, res, next) => {
   try {
     const resenas = await Resena.find({ usuario: req.usuario.id }).select("reserva estrellas");
@@ -143,10 +129,6 @@ export const misResenas = async (req, res, next) => {
     return next(error);
   }
 };
-
-// ======================================================
-// ADMINISTRADOR
-// ======================================================
 
 export const listarResenasAdmin = async (req, res, next) => {
   try {
@@ -169,7 +151,6 @@ export const listarResenasAdmin = async (req, res, next) => {
   }
 };
 
-// PATCH /api/resenas/:id/visibilidad
 export const cambiarVisibilidad = async (req, res, next) => {
   try {
     const resena = await Resena.findByIdAndUpdate(
@@ -191,7 +172,6 @@ export const cambiarVisibilidad = async (req, res, next) => {
   }
 };
 
-// DELETE /api/resenas/:id
 export const eliminarResena = async (req, res, next) => {
   try {
     const resena = await Resena.findByIdAndDelete(req.params.id);

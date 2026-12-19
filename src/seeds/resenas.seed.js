@@ -1,7 +1,3 @@
-// Carga reseñas de ejemplo para ver la sección del inicio con datos.
-// Crea comensales de prueba (correo @demo.tableup.com), una reserva
-// ya cumplida para cada uno y su reseña. Si se corre de nuevo, no duplica.
-// Para borrar todo lo cargado: pnpm seed:resenas -- --borrar
 import mongoose from "mongoose";
 import Usuario from "../models/usuarios.js";
 import Reserva from "../models/Reserva.js";
@@ -92,7 +88,6 @@ const correoDe = (nombre) =>
     .toLowerCase()
     .replace(/\s+/g, ".") + DOMINIO;
 
-// La reseña queda con fecha del día siguiente a la visita
 const diaSiguiente = (fecha) => {
   const dia = new Date(`${fecha}T12:00:00-03:00`);
   dia.setDate(dia.getDate() + 1);

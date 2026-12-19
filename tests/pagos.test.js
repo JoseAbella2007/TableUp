@@ -14,7 +14,6 @@ import { aplicarPago, resolverPagoTardio } from "../src/helpers/senas.js";
 import { mensajeDelPago } from "../src/helpers/mensajesPago.js";
 import { crearReserva } from "../src/controllers/reservas.controller.js";
 
-// Pruebas sin base de datos ni Mercado Pago real: se reemplazan los métodos por funciones de prueba.
 process.env.JWT_SECRET = "secreto-de-prueba";
 delete process.env.MP_WEBHOOK_SECRET;
 
@@ -27,7 +26,6 @@ const idOtro = new mongoose.Types.ObjectId();
 const idReserva = new mongoose.Types.ObjectId();
 const token = (id) => jwt.sign({ id: String(id) }, process.env.JWT_SECRET);
 
-// Reserva falsa con save() para ver qué se guarda.
 let guardadas;
 const reservaFalsa = (cambios = {}) => {
   const reserva = {
@@ -49,7 +47,6 @@ const reservaFalsa = (cambios = {}) => {
 
 let preferenciaPedida;
 
-// Versión real de la búsqueda por orden (antes de reemplazarla en cada prueba).
 const buscarPagosDeOrdenReal = mercadoPago.buscarPagosDeOrden;
 
 async function pedir(metodo, ruta, { datos, quien, headers = {} } = {}) {
@@ -88,7 +85,6 @@ beforeEach(() => {
   mock.method(mercadoPago, "buscarPagosDeOrden", async () => []);
 });
 
-// ---------- Monto ----------
 test("Seña: $20.000 por comensal y 15 minutos para pagar", () => {
   assert.equal(calcularSena(1), 20000);
   assert.equal(calcularSena(4), 80000);
@@ -96,7 +92,6 @@ test("Seña: $20.000 por comensal y 15 minutos para pagar", () => {
   assert.equal(calcularVencimiento(ahora).getTime() - ahora.getTime(), MINUTOS_PARA_PAGAR * 60 * 1000);
 });
 
-// ---------- POST /api/pagos/preferencia ----------
 test("Preferencia: crea el pago de una reserva propia y devuelve el link (201)", async () => {
   const { codigo, datos } = await pedir("POST", "/preferencia", { datos: { reservaId: String(idReserva) }, quien: idCliente });
   assert.equal(codigo, 201);
@@ -106,7 +101,6 @@ test("Preferencia: crea el pago de una reserva propia y devuelve el link (201)",
 });
 
 test("Preferencia: el monto lo calcula el servidor (comensales × seña)", async () => {
-  // Aunque el cliente mande un monto, se ignora.
   await pedir("POST", "/preferencia", { datos: { reservaId: String(idReserva), monto: 1 }, quien: idCliente });
   assert.equal(preferenciaPedida.monto, 60000);
 });
@@ -150,7 +144,6 @@ test("Preferencia: reserva vieja sin seña 400", async () => {
   assert.equal(codigo, 400);
 });
 
-// ---------- GET /api/pagos/verificar/:reservaId ----------
 test("Verificar: pago aprobado → la seña pasa a pagada y guarda el id del pago", async () => {
   mock.method(mercadoPago, "buscarPagosDeReserva", async () => [
     { id: 999, status: "approved", external_reference: String(idReserva), date_approved: "2027-12-01T20:05:00Z" },
@@ -260,7 +253,6 @@ test("Verificar: reserva de otra persona 403", async () => {
   assert.equal(codigo, 403);
 });
 
-// ---------- POST /api/pagos/webhook ----------
 test("Webhook: pago aprobado marca la seña como pagada", async () => {
   mock.method(mercadoPago, "obtenerPago", async (id) => ({ id, status: "approved", external_reference: String(idReserva) }));
   const { codigo } = await pedir("POST", "/webhook", { datos: { type: "payment", data: { id: "321" } } });
@@ -295,7 +287,6 @@ test("Webhook: con clave secreta, rechaza una firma inválida y acepta una váli
   }
 });
 
-// ---------- Reglas ----------
 test("aplicarPago: solo cambia con pagos aprobados y una sola vez", () => {
   const reserva = reservaFalsa();
   assert.equal(aplicarPago(reserva, { id: 1, status: "pending" }), false);
@@ -338,7 +329,6 @@ test("Crear reserva sin SENA_ACTIVA: funciona como antes, sin seña", async () =
   assert.equal(creada.sena, undefined);
 });
 
-// ---------- Servicio: pagos desde la orden de compra ----------
 test("Orden: devuelve los pagos de la orden de esta reserva e ignora órdenes de otra", async () => {
   const { MerchantOrder } = await import("mercadopago");
   process.env.MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || "APP_USR-prueba";
