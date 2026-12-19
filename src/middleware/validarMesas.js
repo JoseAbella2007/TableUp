@@ -73,7 +73,6 @@ export const validarPlano = [
     .isIn(HORARIOS_RESERVA)
     .withMessage("El horario no es válido")
     .bail()
-    // El restaurante tiene que abrir ese día y tener ese turno (src/config/horarios.js).
     .custom((horario, { req }) => {
       const { fecha } = req.query;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha ?? "") || !esFechaReal(fecha)) return true;

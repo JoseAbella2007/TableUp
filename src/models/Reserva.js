@@ -48,7 +48,6 @@ const reservaSchema = new mongoose.Schema(
       preferenciaId: String,
       idPago: String,
       pagadaEn: Date,
-      // true si se pagó después de cancelarse y la mesa ya estaba tomada: hay que devolver la seña.
       aDevolver: Boolean,
     },
   },

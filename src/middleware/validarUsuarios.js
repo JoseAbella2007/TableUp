@@ -224,7 +224,6 @@ export const validarRestablecimiento = [
     }
 ];
 
-// POST /api/auth/recuperar-contrasena: el correo es obligatorio y tiene que tener formato válido.
 export const validarRecuperacion = [
     body("correo")
         .notEmpty()

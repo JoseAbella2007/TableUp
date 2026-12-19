@@ -36,8 +36,8 @@ export const validarCrearReserva = [
     .withMessage("El horario seleccionado no está permitido."),
 
   body("comensales")
-    .isInt({ min: 1, max: 12 })
-    .withMessage("Los comensales deben ser entre 1 y 12."),
+    .isInt({ min: 1, max: 8 })
+    .withMessage("Los comensales deben ser entre 1 y 8."),
 
   body("fecha").custom((fecha, { req }) => {
     const { horario } = req.body;

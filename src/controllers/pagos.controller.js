@@ -91,7 +91,6 @@ export const verificarPago = async (req, res, next) => {
     const reserva = await buscarReservaPropia(req, res);
     if (!reserva) return;
 
-    // También se revisan las señas vencidas porque el pago puede haberse aprobado tarde.
     if (["pendiente", "vencida"].includes(reserva.sena?.estado)) {
       let pagos = [];
 
@@ -116,7 +115,6 @@ export const verificarPago = async (req, res, next) => {
 
       const aprobado = pagos.find((pago) => pago.status === "approved");
 
-      // Solo se reactiva si se canceló por vencimiento.
       const vencioSinPagar = reserva.sena.estado === "vencida";
 
       if (aprobado && aplicarPago(reserva, aprobado)) {

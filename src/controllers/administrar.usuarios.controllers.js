@@ -13,7 +13,6 @@ export const listarUsuarios = async (req, res, next) => {
         const filtros = {};
 
         if (nombre) {
-            // Se escapan los caracteres especiales (por ejemplo "((") para que se busquen como texto.
             const nombreEscapado = String(nombre).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             filtros.nombre = {
                 $regex: nombreEscapado,
@@ -213,7 +212,6 @@ export const eliminarUsuario = async (req, res, next) => {
             }
         }
 
-        // Las reservas futuras del usuario se cancelan, así no quedan mesas ocupadas.
         const hoy = new Date().toLocaleDateString("en-CA", {
             timeZone: "America/Argentina/Buenos_Aires",
         });
