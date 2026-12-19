@@ -4,6 +4,7 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import resenasRoutes from "../src/routes/resenas.routes.js";
+import { manejarErrores } from "../src/middleware/manejarErrores.js";
 import Resena from "../src/models/resenas.js";
 import Reserva from "../src/models/Reserva.js";
 import Usuario from "../src/models/usuarios.js";
@@ -14,6 +15,8 @@ process.env.JWT_SECRET = "secreto-de-prueba";
 const app = express();
 app.use(express.json());
 app.use("/api/resenas", resenasRoutes);
+// El mismo manejador de errores que usa el servidor.
+app.use(manejarErrores);
 
 const idCliente = new mongoose.Types.ObjectId();
 const idOtro = new mongoose.Types.ObjectId();
@@ -77,10 +80,11 @@ test("reseña duplicada: 409", async () => {
 
 test("dos pedidos a la vez (índice único): 409", async () => {
   mock.method(Resena, "create", async () => {
-    throw Object.assign(new Error("duplicado"), { code: 11000 });
+    throw Object.assign(new Error("duplicado"), { code: 11000, keyValue: { reserva: "x" } });
   });
-  const { codigo } = await pedir("POST", "/", { datos: valida, quien: idCliente });
+  const { codigo, datos } = await pedir("POST", "/", { datos: valida, quien: idCliente });
   assert.equal(codigo, 409);
+  assert.equal(datos.mensaje, "Esta reserva ya tiene una reseña");
 });
 
 test("reserva ajena: 403", async () => {
@@ -152,6 +156,21 @@ test("listado: paginación inválida da 400", async () => {
   assert.equal((await pedir("GET", "/?limite=100")).codigo, 400);
 });
 
+<<<<<<< HEAD
+=======
+test("listado: pagina, limite y totalPaginas vuelven como números (para el botón Ver más)", async () => {
+  const consulta = { sort: () => consulta, skip: () => consulta, limit: () => consulta, populate: async () => [] };
+  mock.method(Resena, "find", () => consulta);
+  mock.method(Resena, "countDocuments", async () => 14);
+  const { codigo, datos } = await pedir("GET", "/?pagina=2&limite=6");
+  assert.equal(codigo, 200);
+  assert.strictEqual(datos.pagina, 2);
+  assert.strictEqual(datos.limite, 6);
+  assert.strictEqual(datos.totalPaginas, 3);
+});
+
+// ---------- Solo admin ----------
+>>>>>>> 78b999d1742fa2ffd1c661c57970c0ea087de85c
 test("ocultar y eliminar: un usuario común recibe 403", async () => {
   const id = String(new mongoose.Types.ObjectId());
   assert.equal((await pedir("PATCH", `/${id}/visibilidad`, { datos: { visible: false }, quien: idCliente })).codigo, 403);

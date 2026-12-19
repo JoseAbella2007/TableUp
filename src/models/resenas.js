@@ -1,6 +1,5 @@
 import { Schema, model } from "mongoose";
 
-// Reseñas que dejan los clientes después de cenar (una por reserva).
 const resenaSchema = new Schema(
   {
     usuario: {
@@ -30,7 +29,6 @@ const resenaSchema = new Schema(
       minLength: [10, "El comentario debe tener al menos 10 caracteres"],
       maxLength: [500, "El comentario admite hasta 500 caracteres"],
     },
-    // El administrador puede ocultar una reseña sin borrarla.
     visible: {
       type: Boolean,
       default: true,
@@ -39,10 +37,8 @@ const resenaSchema = new Schema(
   { timestamps: true }
 );
 
-// Una sola reseña por reserva, incluso ante dos pedidos simultáneos.
 resenaSchema.index({ reserva: 1 }, { unique: true });
 
-// Para listar rápido las visibles de la más nueva a la más vieja.
 resenaSchema.index({ visible: 1, createdAt: -1 });
 
 export default model("Resena", resenaSchema, "resenas");

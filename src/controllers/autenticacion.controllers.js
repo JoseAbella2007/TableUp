@@ -124,7 +124,8 @@ export const solicitarRecuperacion = async (req, res, next) => {
 
         await usuario.save();
 
-        const enlace = `${process.env.FRONTEND_URL}/restablecer-contrasena/${token}`;
+        // Usa FRONTEND_URL; si no está, la misma URL del front que usa Mercado Pago (FRONT_URL).
+        const enlace = `${process.env.FRONTEND_URL || process.env.FRONT_URL}/restablecer-contrasena/${token}`;
 
         try {
             await transporter.sendMail({

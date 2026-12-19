@@ -342,3 +342,17 @@ test("Orden: devuelve los pagos de la orden de esta reserva e ignora órdenes de
   assert.deepEqual(pagos.map((p) => p.id), [1]);
   assert.equal(pagos[0].external_reference, String(idReserva));
 });
+
+// ---------- Configuración pública de la seña ----------
+test("Config: informa si la seña está activa y el monto por comensal", async () => {
+  const anterior = process.env.SENA_ACTIVA;
+  process.env.SENA_ACTIVA = "false";
+  let { codigo, datos } = await pedir("GET", "/config");
+  assert.equal(codigo, 200);
+  assert.equal(datos.senaActiva, false);
+  assert.equal(datos.senaPorComensal, 20000);
+  process.env.SENA_ACTIVA = "true";
+  ({ datos } = await pedir("GET", "/config"));
+  assert.equal(datos.senaActiva, true);
+  process.env.SENA_ACTIVA = anterior;
+});
