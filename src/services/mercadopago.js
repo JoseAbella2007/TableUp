@@ -13,13 +13,31 @@ const obtenerCliente = () => {
     throw error;
   }
   if (!cliente) {
-    cliente = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN });
+    // timeout: si Mercado Pago no responde en 8 segundos, se corta el pedido.
+    cliente = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN, options: { timeout: 8000 } });
   }
   return cliente;
 };
 
 // Mercado Pago solo acepta "auto_return" y "notification_url" con direcciones https públicas.
 const esHttps = (url) => typeof url === "string" && url.startsWith("https://");
+
+export const MENSAJE_SIN_MERCADO_PAGO =
+  "No pudimos conectar con Mercado Pago. Intentá de nuevo en unos minutos.";
+
+// Marca los errores de Mercado Pago (caído, lento o rechazo de la API) para responder 502
+// con un mensaje claro en vez de "Error interno del servidor".
+const conMercadoPago = (funcion) =>
+  async function (...argumentos) {
+    try {
+      return await funcion.apply(this, argumentos);
+    } catch (error) {
+      if (error.status === 500 && !error.cause) throw error; // falta configurar el token
+      const errorMP = new Error(MENSAJE_SIN_MERCADO_PAGO, { cause: error });
+      errorMP.mercadoPago = true;
+      throw errorMP;
+    }
+  };
 
 export const mercadoPago = {
   // Crea la preferencia de pago de la seña de una reserva y devuelve { id, link }.
@@ -102,3 +120,8 @@ export const mercadoPago = {
       .sort((a, b) => new Date(b.date_created ?? 0) - new Date(a.date_created ?? 0));
   },
 };
+
+// Todas las llamadas a Mercado Pago pasan por conMercadoPago.
+for (const nombre of ["crearPreferencia", "obtenerPago", "buscarPagosDeReserva", "buscarPagosDeOrden"]) {
+  mercadoPago[nombre] = conMercadoPago(mercadoPago[nombre]);
+}

@@ -10,7 +10,7 @@ import Mesa from "../src/models/mesas.js";
 import Usuario from "../src/models/usuarios.js";
 import { mercadoPago } from "../src/services/mercadopago.js";
 import { calcularSena, calcularVencimiento, MINUTOS_PARA_PAGAR } from "../src/config/sena.js";
-import { aplicarPago } from "../src/helpers/senas.js";
+import { aplicarPago, resolverPagoTardio } from "../src/helpers/senas.js";
 import { mensajeDelPago } from "../src/helpers/mensajesPago.js";
 import { crearReserva } from "../src/controllers/reservas.controller.js";
 
@@ -365,4 +365,42 @@ test("Config: informa si la seña está activa y el monto por comensal", async (
   ({ datos } = await pedir("GET", "/config"));
   assert.equal(datos.senaActiva, true);
   process.env.SENA_ACTIVA = anterior;
+});
+
+// ---------- Mercado Pago caído ----------
+test("Preferencia: si Mercado Pago no responde → 502 con mensaje claro", async () => {
+  mock.method(mercadoPago, "crearPreferencia", async () => {
+    throw Object.assign(new Error("No pudimos conectar con Mercado Pago. Intentá de nuevo en unos minutos."), { mercadoPago: true });
+  });
+  const original = console.error;
+  console.error = () => {};
+  const { codigo, datos } = await pedir("POST", "/preferencia", { datos: { reservaId: String(idReserva) }, quien: idCliente });
+  console.error = original;
+  assert.equal(codigo, 502);
+  assert.match(datos.mensaje, /No pudimos conectar con Mercado Pago/);
+});
+
+// ---------- Pago tardío ----------
+test("Pago tardío: vencida por tiempo y la mesa sigue libre → se reactiva", async () => {
+  mock.method(Reserva, "exists", async () => null);
+  const reserva = { estado: "cancelada", mesa: "m1", fecha: "2027-01-10", horario: "20:00", sena: { estado: "pagada" } };
+  assert.equal(await resolverPagoTardio(reserva, { sePuedeReactivar: true }), true);
+  assert.equal(reserva.estado, "confirmada");
+  assert.equal(reserva.sena.aDevolver, false);
+});
+
+test("Pago tardío: la mesa ya la tomó otra persona → queda cancelada y a devolver", async () => {
+  mock.method(Reserva, "exists", async () => ({ _id: "otra" }));
+  const reserva = { estado: "cancelada", mesa: "m1", fecha: "2027-01-10", horario: "20:00", sena: { estado: "pagada" } };
+  await resolverPagoTardio(reserva, { sePuedeReactivar: true });
+  assert.equal(reserva.estado, "cancelada");
+  assert.equal(reserva.sena.aDevolver, true);
+});
+
+test("Pago tardío: la canceló el cliente → no se reactiva, queda a devolver", async () => {
+  mock.method(Reserva, "exists", async () => null);
+  const reserva = { estado: "cancelada", mesa: "m1", fecha: "2027-01-10", horario: "20:00", sena: { estado: "pagada" } };
+  await resolverPagoTardio(reserva, { sePuedeReactivar: false });
+  assert.equal(reserva.estado, "cancelada");
+  assert.equal(reserva.sena.aDevolver, true);
 });
