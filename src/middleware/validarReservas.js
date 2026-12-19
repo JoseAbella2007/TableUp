@@ -94,7 +94,10 @@ export const validarCrearReserva = [
       return res.status(400).json({
         ok: false,
         mensaje: "Datos de reserva inválidos.",
-        errores: errores.array(),
+        errores: errores.array().map((error) => ({
+          campo: error.path,
+          mensaje: error.msg,
+        })),
       });
     }
 

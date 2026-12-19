@@ -9,6 +9,7 @@ const responderErrores = (req, res, next) => {
 
   if (!errores.isEmpty()) {
     return res.status(400).json({
+      ok: false,
       mensaje: "Faltan campos o existen datos inválidos",
       errores: errores.array().map((error) => ({
         campo: error.path,
