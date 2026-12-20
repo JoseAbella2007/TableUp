@@ -11,7 +11,6 @@ const migrarZonaPatio = async () => {
       { runValidators: false }
     );
 
-    console.log(`Mesas pasadas de "terraza" a "patio": ${resultado.modifiedCount}`);
   } catch (error) {
     console.error("Error al migrar la zona de las mesas:", error);
     process.exitCode = 1;

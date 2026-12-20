@@ -23,7 +23,6 @@ try {
     if (adminExistente) {
     adminExistente.contraseña = contrasenaAdmin;
     await adminExistente.save();
-    console.log("Contraseña del administrador actualizada");
     return;
     }
 
@@ -34,8 +33,6 @@ try {
     rol: "administrador",
     estado: "activo",
     });
-
-    console.log("Administrador creado correctamente");
 
 } catch (error) {
     console.error("Error al crear administrador:", error);

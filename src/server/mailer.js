@@ -7,7 +7,5 @@ const transporter = nodemailer.createTransport({
         pass: process.env.PASSWORD_USER,
     },
 });
-console.log("EMAIL_USER configurado:", Boolean(process.env.EMAIL_USER));
-console.log("PASSWORD_USER configurado:", Boolean(process.env.PASSWORD_USER));
 
 export default transporter;

@@ -29,11 +29,6 @@ const cargarMesas = async () => {
     }
 
     const activas = await Mesa.countDocuments({ activa: true });
-    console.log(
-      creadas
-        ? `Se cargaron ${creadas} mesas. Mesas activas en total: ${activas}`
-        : `Las mesas ya estaban cargadas. Mesas activas en total: ${activas}`,
-    );
   } catch (error) {
     console.error("Error al cargar las mesas:", error.message);
     process.exitCode = 1;

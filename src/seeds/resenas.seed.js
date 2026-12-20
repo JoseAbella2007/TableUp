@@ -100,9 +100,6 @@ const borrar = async () => {
   const resenas = await Resena.deleteMany({ usuario: { $in: ids } });
   const reservas = await Reserva.deleteMany({ usuario: { $in: ids } });
   await Usuario.deleteMany({ _id: { $in: ids } });
-  console.log(
-    `Se borraron ${resenas.deletedCount} reseñas, ${reservas.deletedCount} reservas y ${ids.length} usuarios de prueba`,
-  );
 };
 
 const cargar = async () => {
@@ -149,12 +146,6 @@ const cargar = async () => {
     }).save({ timestamps: false });
     creadas++;
   }
-
-  console.log(
-    creadas
-      ? `Se cargaron ${creadas} reseñas de ejemplo`
-      : "Las reseñas de ejemplo ya estaban cargadas",
-  );
 };
 
 const ejecutar = async () => {
