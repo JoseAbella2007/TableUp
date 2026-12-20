@@ -40,8 +40,6 @@ class Server {
 
     routes() {
         this.app.use("/api", router);
-        this.app.use(manejarRutaNoEncontrada);
-        this.app.use(manejarErrores);
     }
 
     errors() {
