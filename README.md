@@ -29,20 +29,27 @@ Construida con **Node.js 22**, **Express 5** y **MongoDB Atlas**, cuenta con aut
 
 ## 🛠️ Stack tecnológico
 
+ 
 | Categoría | Tecnología |
 |---|---|
 | Entorno de ejecución | Node.js 22 |
-| Framework | Express 5 |
+| Framework | Express 5.3 |
 | Módulos | ES Modules |
 | Base de datos | MongoDB Atlas |
-| ODM | Mongoose |
+| ODM | Mongoose 9 |
 | Autenticación | JSON Web Token (JWT) |
-| Seguridad de contraseñas | Bcrypt |
+| Seguridad de contraseñas | Bcrypt / Bcryptjs |
 | Validaciones | Express Validator |
-| Pasarela de pago | Mercado Pago Checkout Pro |
+| Pasarela de pago | Mercado Pago SDK |
+| Gestión de imágenes | Cloudinary |
+| Subida de archivos | Multer |
 | Correos electrónicos | Nodemailer |
+| Cookies | Cookie Parser |
+| CORS | Cors |
+| Registro de peticiones | Morgan |
 | Tests | Node.js Test Runner (`node --test`) |
-| Gestor de paquetes | pnpm |
+| Gestor de paquetes | pnpm 10.34.5 |
+
 
 ## 📂 Estructura del proyecto
 
@@ -212,12 +219,14 @@ http://localhost:3000
 
 | Script | Descripción |
 |---|---|
-| `pnpm dev` | Inicia el servidor en modo desarrollo con recarga automática. |
+| `pnpm dev` | Inicia el servidor en modo desarrollo con recarga automática y variables de `.env`. |
 | `pnpm start` | Inicia el servidor en modo producción. |
 | `pnpm test` | Ejecuta los tests automatizados. |
 | `pnpm seed:admin` | Crea el administrador o actualiza su contraseña. |
 | `pnpm seed:mesas` | Carga las 12 mesas de ejemplo. |
 | `pnpm seed:resenas` | Carga reseñas de ejemplo. |
+| `pnpm migrar:zona-patio` | Ejecuta la migración de la zona patio en las mesas. |
+
 
 ## 🔑 Variables de entorno
 
